@@ -18,7 +18,7 @@
     "@distilled.cloud/aws": "1.0.0-rc.20",
     "@effect/platform-node": "4.1.7",
     "@phosphor-icons/core": "2.1.1",
-    "@putdotio/design": "^3.0.0",
+    "@putdotio/design": "^5.0.0",
     "@putdotio/rokit": "2.5.0",
     "@resvg/resvg-js": "^2.6.2",
     "@rokucommunity/brs": "0.47.6",

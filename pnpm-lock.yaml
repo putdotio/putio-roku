@@ -201,8 +201,8 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       '@putdotio/design':
-        specifier: ^3.0.0
-        version: 3.11.1
+        specifier: ^5.0.0
+        version: 5.4.1
       '@putdotio/rokit':
         specifier: 2.5.0
         version: 2.5.0(redis@6.3.1)
@@ -529,8 +529,8 @@ packages:
   '@phosphor-icons/core@2.1.1':
     resolution: {integrity: sha512-v4ARvrip4qBCImOE5rmPUylOEK4iiED9ZyKjcvzuezqMaiRASCHKcRIuvvxL/twvLpkfnEODCOJp5dM4eZilxQ==}
 
-  '@putdotio/design@3.11.1':
-    resolution: {integrity: sha512-81b3eDoqBWGwZpjYya+kH35xiOc4OaHn6AEok8dQgQOFK+xtF+beOQSVPX8GzYGQNXk3bSsk8HxbRnLB8j0Z8g==}
+  '@putdotio/design@5.4.1':
+    resolution: {integrity: sha512-E4iWxZK75CuXO1TC2K2lXVM+/xkNGdzn+gpFFe5qZAqPyrxRVSKHrSywMH3z3KBkrf1u6jAXfQ71wsmvc3cxTA==}
 
   '@putdotio/rokit@2.5.0':
     resolution: {integrity: sha512-NkftYxMKCSLtHi0ULOIN2ZDK2Guid9qQMRMtRXBN8HjmoaHizNJq8CxJQA1BgP7QCs091vzSoEvuvKSPg6nHXw==}
@@ -2420,7 +2420,7 @@ snapshots:
 
   '@phosphor-icons/core@2.1.1': {}
 
-  '@putdotio/design@3.11.1': {}
+  '@putdotio/design@5.4.1': {}
 
   '@putdotio/rokit@2.5.0(redis@6.3.1)':
     dependencies:
