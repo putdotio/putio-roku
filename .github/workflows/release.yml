@@ -38,7 +38,7 @@ jobs:
         )
       }}
     name: Publish GitHub release
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
     needs:
       - verify
@@ -237,7 +237,7 @@ jobs:
   deploy:
     if: ${{ needs.release.outputs.release_ready == 'true' }}
     name: Deploy released ZIP
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
     needs:
       - release
