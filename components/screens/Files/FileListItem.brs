@@ -85,7 +85,7 @@ sub setIcon(file)
 end sub
 
 sub setWatchedEye(file)
-    if file.start_from <> invalid and file.start_from > 0
+    if isPlayableMediaFileType(file.file_type) and isPlayedStartFrom(file.start_from, getAccountPlayedThresholdPercent())
         m.watchedEye.visible = "true"
     else
         m.watchedEye.visible = "false"

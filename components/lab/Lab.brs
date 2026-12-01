@@ -216,6 +216,14 @@ sub init()
             component: "continueWatching",
         },
         {
+            id: "choice-dialog-played-after",
+            title: "ChoiceDialog / Mark as played after",
+            listTitle: "Choices / played after",
+            section: "Dialogs",
+            description: "Mark as played after choices with 90% selected and focused.",
+            component: "choiceDialog",
+        },
+        {
             id: "track-menu-audio",
             title: "TrackMenu / audio",
             listTitle: "Tracks / audio",
@@ -277,6 +285,14 @@ sub init()
             listTitle: "Settings / Standard",
             section: "Rows",
             description: "Playback method row on Standard: value plus the one-line hint at full Settings width.",
+            component: "listItem",
+        },
+        {
+            id: "settings-played-after",
+            title: "Settings / Mark as played after",
+            listTitle: "Settings / played after",
+            section: "Rows",
+            description: "Mark as played after row under Playback method, focused on 90%.",
             component: "listItem",
         },
         {
@@ -654,6 +670,10 @@ sub renderStory(index as integer)
         renderTrackMenuStory("Subtitles", getSubtitleTrackMenuItems(), 0)
     else if story.id = "track-menu-subtitles-scroll"
         renderTrackMenuStory("Subtitles", getSubtitleOverflowTrackMenuItems(), 8)
+    else if story.id = "choice-dialog-played-after"
+        renderPlayedAfterChoiceDialogStory()
+    else if story.id = "settings-played-after"
+        renderSettingsPlayedAfterStory()
     else if story.id = "track-menu-speed"
         renderTrackMenuStory("Playback speed", getPlaybackSpeedMenuItems(), 3)
     else if story.id = "conversion-status-converting"
@@ -771,6 +791,40 @@ sub renderTrackMenuStory(title as string, items as object, focusedIndex as integ
     addPreviewNode(trackMenu, m.dialogPreviewTranslation)
 end sub
 
+sub renderPlayedAfterChoiceDialogStory()
+    labels = []
+    for each percent in playedThresholdChoices()
+        labels.push(getPlayedThresholdChoiceLabel(percent))
+    end for
+
+    dialog = createObject("roSGNode", "ChoiceDialog")
+    dialog.title = "Mark as played after"
+    dialog.message = "Videos and audio count as played once you pass this point."
+    dialog.items = labels
+    dialog.selectedIndex = 2
+    addPreviewNode(dialog, m.dialogPreviewTranslation)
+end sub
+
+sub renderSettingsPlayedAfterStory()
+    content = createObject("roSGNode", "ContentNode")
+    mediaFilter = addSettingsListItem(content, "media-filter", "Only Show Media Files", "", "")
+    mediaFilter.toggle = "off"
+    history = addSettingsListItem(content, "history", "Keep populating the history page with your activities", "", "")
+    history.toggle = "on"
+    addSettingsListItem(content, "file-video", "Playback method", getPlaybackMethodLabel("hls"), getPlaybackMethodHint("hls"))
+    addSettingsListItem(content, "eye", "Mark as played after", getPlayedThresholdLabel(defaultPlayedThresholdPercent()), "")
+    addSettingsListItem(content, "info", "Version", "2.22.0", "")
+    addSettingsListItem(content, "settings", "Device", "Roku Ultra (4802X)  |  Roku OS 14.1.4", "")
+
+    list = createObject("roSGNode", "MarkupList")
+    list.itemComponentName = "ListItem"
+    applySettingsListLayout(list)
+    list.numRows = 6
+    list.content = content
+    list.jumpToItem = 3
+    addPreviewNode(list, invalid, true)
+end sub
+
 sub renderConversionStatusStory(previewMode as string)
     conversionStatus = createObject("roSGNode", "VideoConversionStatus")
     addPreviewNode(conversionStatus, m.dialogPreviewTranslation)
@@ -843,7 +897,7 @@ end function
 
 sub renderFileListItemStory()
     content = createObject("roSGNode", "ContentNode")
-    addFileListItem(content, "Sintel.mp4", "VIDEO", 734003200, "2026-05-18T18:42:00Z", 366, false)
+    addFileListItem(content, "Sintel.mp4", "VIDEO", 734003200, "2026-05-18T18:42:00Z", 1, false)
     addFileListItem(content, "Camera Uploads", "FOLDER", 0, "2026-05-17T15:14:00Z", 0, false)
     addFileListItem(content, "Roadtrip Mix.flac", "AUDIO", 119537664, "2026-05-15T09:05:00Z", 0, false)
     addFileListItem(content, "Still loading metadata.mkv", "VIDEO", 0, "2026-05-12T21:30:00Z", 0, true)
@@ -856,7 +910,7 @@ end sub
 
 sub renderFocusedFileListItemStory(state as string)
     isLoading = state = "loading"
-    startFrom = 366
+    startFrom = 1
     fileName = "Sintel.mp4"
 
     if isLoading
@@ -1157,7 +1211,10 @@ function focusStoryPreview() as boolean
         return false
     end if
 
-    if m.currentStoryId = "list-item-generic" or m.currentStoryId = "settings-playback-standard" or m.currentStoryId = "settings-playback-direct"
+    if m.currentStoryId = "list-item-generic" or m.currentStoryId = "settings-playback-standard" or m.currentStoryId = "settings-playback-direct" or m.currentStoryId = "settings-played-after"
+        m.currentPreview.setFocus(true)
+        return true
+    else if m.currentStoryId = "choice-dialog-played-after"
         m.currentPreview.setFocus(true)
         return true
     else if m.currentStoryId = "list-item-files"

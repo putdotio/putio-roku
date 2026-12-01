@@ -136,12 +136,11 @@ function init()
     m.playbackSpeedCheckWindowMs = 8000
     m.playbackSpeedCheckMaxGapMs = 2000
     m.resumeSaveIntervalMs = 10000
-    m.positionWriteTimeoutMs = 15000
     m.resumeSaveTimer = CreateObject("roTimespan")
     m.lastSavedVideoTime = invalid
-    m.startFromClearState = "none"
-    m.positionWriteTask = invalid
-    m.queuedPositionWrite = invalid
+    m.playedThresholdPercent = defaultPlayedThresholdPercent()
+    m.rewatching = false
+    m.sessionEnded = false
     m.audioTracks = []
     m.rokuSubtitleTracks = []
     m.externalSubtitleTracks = []
@@ -280,6 +279,11 @@ sub setupPlayer()
     m.title.text = file.name
     m.duration = getVideoFileDurationSeconds(file)
     updateDurationLabel()
+    m.playedThresholdPercent = getAccountPlayedThresholdPercent()
+    m.rewatching = m.top.params.rewatching = true
+    if m.top.params.markPlayed = true and isStartFromEnabled()
+        requestPositionWrite({ kind: "set", time: playedStartFromValue() })
+    end if
 
     startFrom = m.top.params.startFrom
     if startFrom = invalid
@@ -399,10 +403,8 @@ sub resetPlaybackState()
     m.startWatchdog.control = "stop"
     cancelRefetchFile()
     m.lastSavedVideoTime = invalid
-    m.startFromClearState = "none"
-    m.positionWriteTask = invalid
-    m.queuedPositionWrite = invalid
     m.resumeSaveTimer = CreateObject("roTimespan")
+    m.sessionEnded = false
     resetSeekPressTimer()
 
     m.trackMenu.visible = false
@@ -490,7 +492,7 @@ sub onPlayerStateChanged(obj)
             handlePlaybackError(true)
         else if m.hasPlaybackError = false
             if isPlaybackFinishedNormally()
-                maybeSaveVideoTime(m.duration, true)
+                endPlaybackSession(true)
                 onGoBack()
             else
                 handlePlaybackError(false)
@@ -1678,6 +1680,7 @@ sub openVideoScreen(params as object)
     m.video.control = "stop"
     params.fileId = m.playbackFile.id
     params.fileName = m.playbackFile.name
+    params.rewatching = m.rewatching
     m.top.navigate = {
         id: "videoScreen",
         replace: true,
@@ -1740,7 +1743,7 @@ end function
 
 function isPlaybackFinishedNormally() as boolean
     if m.duration <= 0
-        return false
+        return true
     end if
 
     return getDisplayedPosition() >= (m.duration - 2)
@@ -1821,15 +1824,12 @@ sub retryPlayback()
     end if
 end sub
 
-sub maybeSaveVideoTime(time, force as boolean)
-    if m.global.user.settings.start_from <> true or time = invalid or time <= 0
-        return
-    end if
+function isStartFromEnabled() as boolean
+    return m.global.user.settings.start_from = true
+end function
 
-    if isPlaybackFinishedAt(time, m.duration)
-        if force or m.resumeSaveTimer = invalid or m.resumeSaveTimer.TotalMilliseconds() >= m.resumeSaveIntervalMs
-            clearVideoTime()
-        end if
+sub maybeSaveVideoTime(time, force as boolean)
+    if m.sessionEnded or not isStartFromEnabled() or not shouldSavePosition(time, m.rewatching)
         return
     end if
 
@@ -1845,80 +1845,36 @@ sub maybeSaveVideoTime(time, force as boolean)
 end sub
 
 sub saveVideoTime(time)
-    if time = invalid or time <= 0
-        return
-    end if
-
     m.lastSavedVideoTime = time
-    m.startFromClearState = "none"
+    m.rewatching = false
     m.resumeSaveTimer = CreateObject("roTimespan")
-    requestPositionWrite({ kind: "set", time: time })
+    requestPositionWrite({ kind: "set", time: Int(time) })
 end sub
 
-sub clearVideoTime()
-    if m.startFromClearState <> "none"
+sub endPlaybackSession(ended as boolean)
+    if m.sessionEnded
         return
     end if
 
-    m.startFromClearState = "pending"
-    m.lastSavedVideoTime = invalid
-    requestPositionWrite({ kind: "clear" })
+    m.sessionEnded = true
+    if not isStartFromEnabled() or (m.playbackStarted <> true and not ended)
+        return
+    end if
+
+    write = getSessionEndWrite(getDisplayedPosition(), m.duration, m.playedThresholdPercent, ended, m.rewatching)
+    if write = invalid or write.time = m.lastSavedVideoTime
+        return
+    end if
+
+    requestPositionWrite(write)
 end sub
 
-' put.io applies start-from writes in arrival order, so only one runs at a time and the latest queued write wins.
 sub requestPositionWrite(write as object)
-    if m.positionWriteTask <> invalid and m.positionWriteTimer.TotalMilliseconds() < m.positionWriteTimeoutMs
-        m.queuedPositionWrite = write
-        return
-    end if
-
-    m.queuedPositionWrite = invalid
-    sendPositionWrite(write)
-end sub
-
-sub sendPositionWrite(write as object)
-    fileUrl = "/files/" + m.top.params.file.id.toStr()
-    task = createObject("roSGNode", "HttpTask")
-    task.method = "POST"
-    if write.kind = "clear"
-        task.url = fileUrl + "/start-from/delete"
-    else
-        task.url = fileUrl + "/start-from/set"
-        task.body = { time: write.time }
-    end if
-    task.observeField("response", "onPositionWriteResponse")
-    m.positionWriteTask = task
-    m.positionWriteKind = write.kind
-    m.positionWriteTimer = CreateObject("roTimespan")
-    task.control = "RUN"
-end sub
-
-sub onPositionWriteResponse(obj)
-    task = obj.getRoSGNode()
-    task.unobserveField("response")
-    if m.positionWriteTask = invalid or not task.isSameNode(m.positionWriteTask)
-        return
-    end if
-
-    m.positionWriteTask = invalid
-    if m.positionWriteKind = "clear" and m.startFromClearState = "pending"
-        data = parseJSON(obj.getData())
-        if data <> invalid and data.status = "OK"
-            m.startFromClearState = "done"
-        else
-            m.startFromClearState = "none"
-            m.resumeSaveTimer = CreateObject("roTimespan")
-        end if
-    end if
-
-    if m.queuedPositionWrite <> invalid
-        write = m.queuedPositionWrite
-        m.queuedPositionWrite = invalid
-        sendPositionWrite(write)
-    end if
+    m.global.startFromWriter.write = { fileId: m.top.params.file.id, time: write.time }
 end sub
 
 sub onGoBack()
+    endPlaybackSession(false)
     m.startWatchdog.control = "stop"
     m.video.control = "stop"
     m.top.navigateBack = true

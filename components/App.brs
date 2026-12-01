@@ -14,10 +14,17 @@ function init()
     m.appDialog.observeField("wasClosed", "onAppDialogClosed")
     m.top.observeField("deepLink", "onDeepLink")
     m.global.observeField("appUpdateRequested", "onAppUpdateRequested")
+    startStartFromWriter()
     configureRouter()
     queueDeepLink(m.top.deepLink)
     checkToken()
 end function
+
+sub startStartFromWriter()
+    writer = createObject("roSGNode", "StartFromWriter")
+    m.global.addFields({ startFromWriter: writer })
+    writer.control = "RUN"
+end sub
 
 sub configureRouter()
     m.routeStack = []
