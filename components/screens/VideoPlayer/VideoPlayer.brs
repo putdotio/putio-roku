@@ -136,11 +136,8 @@ function init()
     m.playbackSpeedCheckWindowMs = 8000
     m.playbackSpeedCheckMaxGapMs = 2000
     m.resumeSaveIntervalMs = 10000
-    m.positionWriteTimeoutMs = 15000
     m.resumeSaveTimer = CreateObject("roTimespan")
     m.lastSavedVideoTime = invalid
-    m.positionWriteTask = invalid
-    m.queuedPositionWrite = invalid
     m.playedThresholdPercent = defaultPlayedThresholdPercent()
     m.rewatching = false
     m.sessionEnded = false
@@ -406,8 +403,6 @@ sub resetPlaybackState()
     m.startWatchdog.control = "stop"
     cancelRefetchFile()
     m.lastSavedVideoTime = invalid
-    m.positionWriteTask = invalid
-    m.queuedPositionWrite = invalid
     m.resumeSaveTimer = CreateObject("roTimespan")
     m.sessionEnded = false
     resetSeekPressTimer()
@@ -1867,51 +1862,15 @@ sub endPlaybackSession(ended as boolean)
     end if
 
     write = getSessionEndWrite(getDisplayedPosition(), m.duration, m.playedThresholdPercent, ended, m.rewatching)
-    if write = invalid or (write.time = m.lastSavedVideoTime and m.queuedPositionWrite = invalid)
+    if write = invalid or write.time = m.lastSavedVideoTime
         return
     end if
 
-    ' The screen is disposed right after this, so the final write cannot wait behind an in-flight one.
-    m.queuedPositionWrite = invalid
-    sendPositionWrite(write)
+    requestPositionWrite(write)
 end sub
 
-' put.io applies start-from writes in arrival order, so only one runs at a time and the latest queued write wins.
 sub requestPositionWrite(write as object)
-    if m.positionWriteTask <> invalid and m.positionWriteTimer.TotalMilliseconds() < m.positionWriteTimeoutMs
-        m.queuedPositionWrite = write
-        return
-    end if
-
-    m.queuedPositionWrite = invalid
-    sendPositionWrite(write)
-end sub
-
-sub sendPositionWrite(write as object)
-    fileUrl = "/files/" + m.top.params.file.id.toStr()
-    task = createObject("roSGNode", "HttpTask")
-    task.method = "POST"
-    task.url = fileUrl + "/start-from/set"
-    task.body = { time: write.time }
-    task.observeField("response", "onPositionWriteResponse")
-    m.positionWriteTask = task
-    m.positionWriteTimer = CreateObject("roTimespan")
-    task.control = "RUN"
-end sub
-
-sub onPositionWriteResponse(obj)
-    task = obj.getRoSGNode()
-    task.unobserveField("response")
-    if m.positionWriteTask = invalid or not task.isSameNode(m.positionWriteTask)
-        return
-    end if
-
-    m.positionWriteTask = invalid
-    if m.queuedPositionWrite <> invalid
-        write = m.queuedPositionWrite
-        m.queuedPositionWrite = invalid
-        sendPositionWrite(write)
-    end if
+    m.global.startFromWriter.write = { fileId: m.top.params.file.id, time: write.time }
 end sub
 
 sub onGoBack()

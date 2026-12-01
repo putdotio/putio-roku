@@ -434,6 +434,8 @@ function storyTitle(story: string): string | undefined {
     "list-item-generic": "ListItem",
     "list-item-history": "HistoryListItem",
     "screen-header": "ScreenHeader / branded title",
+    "choice-dialog-played-after": "ChoiceDialog / Mark as played after",
+    "settings-played-after": "Settings / Mark as played after",
     "track-menu-audio": "TrackMenu / audio",
     "track-menu-speed": "TrackMenu / playback speed",
     "track-menu-subtitles": "TrackMenu / subtitles",

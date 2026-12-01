@@ -288,12 +288,25 @@ sub onPlayedThresholdChoiceSelected(obj)
     m.playedThresholdUpdateInFlight = true
     m.pendingPlayedThreshold = value
     updatePlayedThresholdValue("Saving…")
-    updateSetting("played_threshold_percent", value, onPlayedThresholdUpdated)
+    m.playedThresholdTask = createObject("roSGNode", "HttpTask")
+    m.playedThresholdTask.observeField("response", "onPlayedThresholdUpdated")
+    m.playedThresholdTask.url = "/account/settings"
+    m.playedThresholdTask.method = "POST"
+    m.playedThresholdTask.body = { played_threshold_percent: value }
+    m.playedThresholdTask.control = "RUN"
 end sub
 
-sub onPlayedThresholdUpdated()
+sub onPlayedThresholdUpdated(obj)
+    m.playedThresholdTask.unobserveField("response")
+    data = parseJSON(obj.getData())
+    saved = data <> invalid and data.status = "OK"
+    if saved
+        user = m.global.user
+        user.settings.played_threshold_percent = m.pendingPlayedThreshold
+        m.global.user = user
+    end if
+
     m.playedThresholdUpdateInFlight = false
-    saved = getAccountPlayedThresholdPercent() = m.pendingPlayedThreshold
     m.pendingPlayedThreshold = invalid
     updatePlayedThresholdValue()
     if not saved
