@@ -187,7 +187,7 @@ sub onFetchSubtitlesResponse(obj)
 
     if m.top.params.startFrom <> invalid
         hideLoading()
-        navigateToVideoPlayer(m.top.params.startFrom)
+        navigateToVideoPlayer(m.top.params.startFrom, { rewatching: m.top.params.rewatching = true })
         return
     end if
 
@@ -207,8 +207,18 @@ sub onFetchStartFromResponse(obj)
     data = parseJSON(obj.getData())
     hideLoading()
 
-    if data <> invalid and data.start_from <> invalid and shouldResumeFrom(data.start_from)
-        m.fetchedStartFrom = data.start_from
+    startFrom = invalid
+    if data <> invalid
+        startFrom = data.start_from
+    end if
+
+    thresholdPercent = getAccountPlayedThresholdPercent()
+    if startFrom <> invalid and startFrom = playedStartFromValue()
+        navigateToVideoPlayer(0, { rewatching: true })
+    else if hasReachedPlayedThreshold(startFrom, getVideoFileDurationSeconds(m.file), thresholdPercent)
+        navigateToVideoPlayer(0, { rewatching: true, markPlayed: true })
+    else if getResumePosition(startFrom) > 0
+        m.fetchedStartFrom = startFrom
         if m.top.params.startFromChoice = "beginning"
             navigateToVideoPlayer(0)
         else if m.top.params.startFromChoice = "continue"
@@ -352,7 +362,7 @@ sub onContinueWatchingPromptDismissed()
     end if
 end sub
 
-sub navigateToVideoPlayer(startFrom)
+sub navigateToVideoPlayer(startFrom, playedState = {})
     m.phase = "launchingPlayer"
     m.top.navigate = {
         id: "videoPlayerScreen",
@@ -362,7 +372,9 @@ sub navigateToVideoPlayer(startFrom)
             subtitles: m.subtitles,
             plan: m.plan,
             method: m.method,
-            startFrom: startFrom
+            startFrom: startFrom,
+            rewatching: playedState.rewatching = true,
+            markPlayed: playedState.markPlayed = true
         }
     }
 end sub
@@ -384,12 +396,4 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     return false
-end function
-
-function shouldResumeFrom(startFrom as integer) as boolean
-    if startFrom <= 0
-        return false
-    end if
-
-    return not isPlaybackFinishedAt(startFrom, getVideoFileDurationSeconds(m.file))
 end function

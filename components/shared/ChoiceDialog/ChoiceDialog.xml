@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<component name="ChoiceDialog" extends="Group">
+  <interface>
+    <field id="title" type="string" onChange="renderChoiceDialog" />
+    <field id="message" type="string" onChange="renderChoiceDialog" />
+    <field id="items" type="array" onChange="renderChoiceDialog" />
+    <field id="selectedIndex" type="integer" value="-1" onChange="onSelectedIndexChange" />
+    <field id="focusedIndex" type="integer" value="0" onChange="renderChoiceDialog" />
+    <field id="itemSelected" type="integer" alwaysNotify="true" />
+    <field id="wasClosed" type="bool" value="false" alwaysNotify="true" />
+  </interface>
+
+  <script type="text/brightscript" uri="pkg:/components/shared/UiMetrics/UiMetrics.brs" />
+  <script type="text/brightscript" uri="pkg:/source/DesignTokens.brs" />
+  <script type="text/brightscript" uri="pkg:/source/BuildConfig.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/Typography/Typography.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/DialogStyle/DialogStyle.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/KeyUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/ChoiceDialog/ChoiceDialog.brs" />
+
+  <children>
+    <Rectangle id="scrim" width="1920" height="1080" />
+
+    <Group id="panelGroup">
+      <Rectangle id="panelShadow" />
+      <Rectangle id="panel" />
+      <Rectangle id="panelBorderTop" visible="false" />
+      <Rectangle id="panelBorderRight" visible="false" />
+      <Rectangle id="panelBorderBottom" visible="false" />
+      <Rectangle id="panelBorderLeft" visible="false" />
+      <Label id="titleLabel" horizAlign="left" vertAlign="center" />
+      <Rectangle id="divider" />
+      <Label id="messageLabel" wrap="true" maxLines="2" />
+      <Group id="rows" />
+    </Group>
+  </children>
+</component>

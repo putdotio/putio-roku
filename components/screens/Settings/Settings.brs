@@ -9,6 +9,10 @@ function init()
     m.playbackMethodUpdateInFlight = false
     m.pendingPlaybackMethod = invalid
     m.settingsErrorDialog = invalid
+    m.playedThresholdUpdateInFlight = false
+    m.playedThresholdDialog = m.top.findNode("playedThresholdDialog")
+    m.playedThresholdDialog.observeField("itemSelected", "onPlayedThresholdChoiceSelected")
+    m.playedThresholdDialog.observeField("wasClosed", "onPlayedThresholdDialogClosed")
     m.appVersion = createObject("roAppInfo").GetVersion()
     m.deviceDescription = getDeviceDescription()
 
@@ -25,6 +29,10 @@ function init()
             title: "Playback method",
             iconName: "file-video",
         },
+        played_threshold: {
+            title: "Mark as played after",
+            iconName: "eye",
+        },
         logout: {
             title: "Log out",
             iconName: "logout"
@@ -40,7 +48,11 @@ function init()
             description: m.deviceDescription
         }
     }
-    m.itemsOrder = ["show_only_media_files", "show_history", "playback_method", "version", "device_info", "logout"]
+    m.itemsOrder = ["show_only_media_files", "show_history", "playback_method"]
+    if isStartFromSettingEnabled()
+        m.itemsOrder.push("played_threshold")
+    end if
+    m.itemsOrder.append(["version", "device_info", "logout"])
 
     renderList()
 end function
@@ -77,6 +89,7 @@ sub onVisibleChange()
         updateShowOnlyMediaValue()
         updateShowHistory()
         updatePlaybackMethodValue()
+        updatePlayedThresholdValue()
         updateVersionValue()
         m.global.observeFieldScoped("latestAppVersion", "updateVersionValue")
     else
@@ -125,6 +138,8 @@ sub onListItemSelected(obj)
         updateSetting("history_enabled", (not m.global.user.settings.history_enabled), onUpdateSetting)
     else if key = "playback_method"
         setPlaybackMethod(getOtherPlaybackMethod(getPlaybackMethod()))
+    else if key = "played_threshold"
+        showPlayedThresholdDialog()
     else if key = "version"
         if isNewerAppVersion(m.global.latestAppVersion, m.appVersion)
             m.global.appUpdateRequested = true
@@ -206,6 +221,90 @@ sub updatePlaybackMethodValue(description = invalid, method = invalid)
     listItem.hint = getPlaybackMethodHint(method)
 end sub
 
+function isStartFromSettingEnabled() as boolean
+    user = m.global.user
+    return user <> invalid and user.settings <> invalid and user.settings.start_from = true
+end function
+
+sub updatePlayedThresholdValue(description = invalid)
+    item = m.items.played_threshold
+    if item.node = invalid
+        return
+    end if
+
+    if description = invalid
+        description = getPlayedThresholdLabel(getAccountPlayedThresholdPercent())
+    end if
+
+    item.node.description = description
+end sub
+
+sub showPlayedThresholdDialog()
+    if m.playedThresholdUpdateInFlight
+        return
+    end if
+
+    current = getAccountPlayedThresholdPercent()
+    m.playedThresholdChoiceValues = playedThresholdChoices()
+    if not arrayContains(m.playedThresholdChoiceValues, current)
+        m.playedThresholdChoiceValues.push(current)
+        m.playedThresholdChoiceValues.sort()
+    end if
+
+    labels = []
+    selectedIndex = 0
+    for i = 0 to m.playedThresholdChoiceValues.count() - 1
+        value = m.playedThresholdChoiceValues[i]
+        labels.push(getPlayedThresholdChoiceLabel(value))
+        if value = current
+            selectedIndex = i
+        end if
+    end for
+
+    m.playedThresholdDialog.title = "Mark as played after"
+    m.playedThresholdDialog.message = "Videos and audio count as played once you pass this point."
+    m.playedThresholdDialog.items = labels
+    m.playedThresholdDialog.selectedIndex = selectedIndex
+    m.playedThresholdDialog.visible = true
+    m.playedThresholdDialog.setFocus(true)
+end sub
+
+function arrayContains(values as object, value) as boolean
+    for each item in values
+        if item = value
+            return true
+        end if
+    end for
+
+    return false
+end function
+
+sub onPlayedThresholdChoiceSelected(obj)
+    value = m.playedThresholdChoiceValues[obj.getData()]
+    if value = invalid or value = getAccountPlayedThresholdPercent()
+        return
+    end if
+
+    m.playedThresholdUpdateInFlight = true
+    m.pendingPlayedThreshold = value
+    updatePlayedThresholdValue("Saving…")
+    updateSetting("played_threshold_percent", value, onPlayedThresholdUpdated)
+end sub
+
+sub onPlayedThresholdUpdated()
+    m.playedThresholdUpdateInFlight = false
+    saved = getAccountPlayedThresholdPercent() = m.pendingPlayedThreshold
+    m.pendingPlayedThreshold = invalid
+    updatePlayedThresholdValue()
+    if not saved
+        showSettingsErrorDialog("Mark as played after could not be saved. Please try again.")
+    end if
+end sub
+
+sub onPlayedThresholdDialogClosed()
+    m.list.setFocus(true)
+end sub
+
 sub showSettingsErrorDialog(message as string)
     m.settingsErrorDialog = createObject("roSGNode", "AppDialog")
     m.settingsErrorDialog.title = "Settings not saved"
@@ -240,7 +339,7 @@ sub updateShowOnlyMediaValue()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if shouldTrapModalInput(m.top)
+    if shouldTrapModalInput(m.top, [m.playedThresholdDialog])
         return true
     end if
 

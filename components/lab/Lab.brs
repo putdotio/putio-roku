@@ -843,7 +843,7 @@ end function
 
 sub renderFileListItemStory()
     content = createObject("roSGNode", "ContentNode")
-    addFileListItem(content, "Sintel.mp4", "VIDEO", 734003200, "2026-05-18T18:42:00Z", 366, false)
+    addFileListItem(content, "Sintel.mp4", "VIDEO", 734003200, "2026-05-18T18:42:00Z", 1, false)
     addFileListItem(content, "Camera Uploads", "FOLDER", 0, "2026-05-17T15:14:00Z", 0, false)
     addFileListItem(content, "Roadtrip Mix.flac", "AUDIO", 119537664, "2026-05-15T09:05:00Z", 0, false)
     addFileListItem(content, "Still loading metadata.mkv", "VIDEO", 0, "2026-05-12T21:30:00Z", 0, true)
@@ -856,7 +856,7 @@ end sub
 
 sub renderFocusedFileListItemStory(state as string)
     isLoading = state = "loading"
-    startFrom = 366
+    startFrom = 1
     fileName = "Sintel.mp4"
 
     if isLoading
