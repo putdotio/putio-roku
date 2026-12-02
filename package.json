@@ -23,14 +23,14 @@
     "@resvg/resvg-js": "^2.6.2",
     "@rokucommunity/brs": "0.47.6",
     "@rokucommunity/bslint": "0.8.47",
-    "@types/node": "^26.1.2",
+    "@types/node": "^26.6.11",
     "alchemy": "2.0.0-beta.87",
     "brighterscript": "0.73.8",
     "brighterscript-formatter": "1.8.4",
     "effect": "4.2.0",
     "oxfmt": "0.81.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.25.1"
 }
