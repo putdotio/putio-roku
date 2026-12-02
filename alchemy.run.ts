@@ -3,11 +3,11 @@ import { join, relative } from "node:path";
 import * as AWS from "@alchemy.run/aws";
 import * as Alchemy from "alchemy";
 import { Stage } from "alchemy/Stage";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 
 const domain = "roku.put.io";
 const sitePath = "dist/public";
-const hostedZoneId = required("AWS_ROUTE53_ZONE_ID");
 const tags = { Project: "putio-roku", Repo: "putdotio/putio-roku", ManagedBy: "Alchemy" };
 
 export default Alchemy.Stack(
@@ -22,12 +22,16 @@ export default Alchemy.Stack(
       return yield* Effect.die(`putio-roku only deploys the production stage, not ${stage}.`);
     }
 
+    const hostedZoneId = yield* Config.NonEmptyString("AWS_ROUTE53_ZONE_ID");
+    const cert = yield* Config.NonEmptyString("AWS_WILDCARD_CERT_ARN");
+    const runId = yield* Config.String("GITHUB_RUN_ID").pipe(Config.withDefault("local"));
+
     const site = yield* AWS.Website.StaticSite("Site", {
       path: sitePath,
       build: {
         command: "true",
         output: ".",
-        env: { ROKU_DEPLOY_RUN: process.env.GITHUB_RUN_ID ?? "local" },
+        env: { ROKU_DEPLOY_RUN: runId },
       },
       bucketName: "putio-roku-production-068203738331",
       errorPage: "index.html",
@@ -36,7 +40,7 @@ export default Alchemy.Stack(
         paths: ["/", "/index.html", "/v2.zip", "/version.json", "/releases/v2/*"],
         wait: true,
       },
-      domain: { name: domain, cert: required("AWS_WILDCARD_CERT_ARN"), hostedZoneId },
+      domain: { name: domain, cert, hostedZoneId },
       tags,
     });
 
@@ -67,10 +71,4 @@ function fileOptions() {
         ]
       : []),
   ];
-}
-
-function required(name: string) {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} must be set for the roku deploy.`);
-  return value;
 }
