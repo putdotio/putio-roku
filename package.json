@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@alchemy.run/aws": "2.0.0-beta.87",
-    "@distilled.cloud/aws": "1.0.0-rc.20",
+    "@distilled.cloud/aws": "1.0.0-rc.21",
     "@effect/platform-node": "4.1.7",
     "@phosphor-icons/core": "2.1.1",
     "@putdotio/design": "^5.0.0",
@@ -28,7 +28,7 @@
     "brighterscript": "0.73.8",
     "brighterscript-formatter": "1.8.4",
     "effect": "4.1.7",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.81.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"
   },
