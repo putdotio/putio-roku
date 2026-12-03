@@ -54,7 +54,7 @@
 
 			<Group>
 				<Poster
-					id="watchedEye"
+					id="playbackMark"
 					translation="[5, 5]"
 					width="40"
 					height="40"

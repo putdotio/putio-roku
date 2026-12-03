@@ -11,8 +11,23 @@ function main() as string
             else
                 results[name] = write.time
             end if
-        else if input.check = "eye"
-            results[name] = isPlayedStartFrom(input.startFrom, input.threshold)
+        else if input.check = "state"
+            results[name] = getPlaybackState(input.startFrom, input.threshold)
+        else if input.check = "rowMark"
+            mark = getFileRowPlaybackMark(input.fileType, input.startFrom, input.threshold)
+            if mark = invalid
+                results[name] = "none"
+            else
+                results[name] = mark
+            end if
+        else if input.check = "accountRowMark"
+            m.global = { user: { settings: input.settings } }
+            mark = getFileRowPlaybackMark(input.fileType, input.startFrom, getAccountRowPlayedThresholdPercent())
+            if mark = invalid
+                results[name] = "none"
+            else
+                results[name] = mark
+            end if
         else if input.check = "resume"
             results[name] = getResumePosition(input.startFrom)
         else if input.check = "heal"

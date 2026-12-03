@@ -1,5 +1,5 @@
-' put.io start_from: 1 marks a video or audio file as played, 2 to 4 count as not started,
-' and 5 or more is an in-progress position in seconds. Every put.io app shares this contract.
+' put.io start_from: 1 marks a video or audio file as played, and a larger value is a
+' position in seconds. Players save no position under 5 seconds. Every put.io app shares this contract.
 function playedStartFromValue() as integer
     return 1
 end function
@@ -44,6 +44,15 @@ function getAccountPlayedThresholdPercent() as integer
     return getPlayedThresholdPercent(user.settings)
 end function
 
+function getAccountRowPlayedThresholdPercent() as dynamic
+    user = m.global.user
+    if user = invalid or user.settings = invalid
+        return invalid
+    end if
+
+    return user.settings.played_threshold_percent
+end function
+
 function getPlayedThresholdLabel(percent as integer) as string
     if percent = 0
         return "Any progress"
@@ -65,17 +74,57 @@ function isPlayableMediaFileType(fileType) as boolean
     return fileType = "VIDEO" or fileType = "AUDIO"
 end function
 
-' Threshold 0 ("Any progress") only changes the eye: any saved position shows it.
-function isPlayedStartFrom(startFrom, thresholdPercent as integer) as boolean
-    if startFrom = invalid
-        return false
+function getPlaybackState(startFrom, thresholdPercent) as object
+    if not isFiniteNumber(startFrom) or startFrom < playedStartFromValue()
+        return { kind: "unplayed" }
     end if
 
     if startFrom = playedStartFromValue()
-        return true
+        return { kind: "played" }
     end if
 
-    return thresholdPercent = 0 and startFrom >= minimumSavedPositionSeconds()
+    if isFiniteNumber(thresholdPercent) and thresholdPercent = 0
+        return { kind: "played" }
+    end if
+
+    return { kind: "started", position: Int(startFrom) }
+end function
+
+function getFileRowPlaybackMark(fileType, startFrom, thresholdPercent) as dynamic
+    if not isPlayableMediaFileType(fileType)
+        return invalid
+    end if
+
+    icon = "eye"
+    if fileType = "AUDIO"
+        icon = "headphones"
+    end if
+
+    state = getPlaybackState(startFrom, thresholdPercent)
+    if state.kind = "played"
+        return { uri: "pkg:/images/icons/" + icon + ".png", opacity: 1.0, label: "Played" }
+    else if state.kind = "started"
+        return { uri: "pkg:/images/icons/" + icon + ".png", opacity: startedMarkOpacity(), label: "Started" }
+    end if
+
+    return invalid
+end function
+
+function startedMarkOpacity() as float
+    return 0.55
+end function
+
+function isFiniteNumber(value) as boolean
+    valueType = type(value)
+    numericTypes = ["Integer", "roInt", "LongInteger", "roLongInteger", "Float", "roFloat", "Double", "roDouble"]
+    isNumeric = false
+    for each numericType in numericTypes
+        if valueType = numericType
+            isNumeric = true
+        end if
+    end for
+
+    return isNumeric and value - value = 0
 end function
 
 function getResumePosition(startFrom) as integer
