@@ -44,6 +44,15 @@ function getAccountPlayedThresholdPercent() as integer
     return getPlayedThresholdPercent(user.settings)
 end function
 
+function getAccountRowPlayedThresholdPercent() as dynamic
+    user = m.global.user
+    if user = invalid or user.settings = invalid
+        return invalid
+    end if
+
+    return user.settings.played_threshold_percent
+end function
+
 function getPlayedThresholdLabel(percent as integer) as string
     if percent = 0
         return "Any progress"

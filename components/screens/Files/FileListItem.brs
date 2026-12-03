@@ -85,7 +85,7 @@ sub setIcon(file)
 end sub
 
 sub setPlaybackMark(file)
-    mark = getFileRowPlaybackMark(file.file_type, file.start_from, getAccountPlayedThresholdPercent())
+    mark = getFileRowPlaybackMark(file.file_type, file.start_from, getAccountRowPlayedThresholdPercent())
     if mark = invalid
         m.playbackMark.visible = false
         m.playbackMark.audioGuideText = ""

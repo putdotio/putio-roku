@@ -56,6 +56,22 @@ const cases: Record<string, { input: Record<string, unknown>; expected: unknown 
     input: { check: "rowMark", fileType: "AUDIO", startFrom: 300, threshold: 0 },
     expected: { uri: "pkg:/images/icons/headphones.png", opacity: 1, label: "Played" },
   },
+  account_negative_threshold_row_is_started: {
+    input: { check: "accountRowMark", fileType: "VIDEO", startFrom: 300, settings: { played_threshold_percent: -1 } },
+    expected: { uri: "pkg:/images/icons/eye.png", opacity: 0.55, label: "Started" },
+  },
+  account_fractional_threshold_row_is_started: {
+    input: { check: "accountRowMark", fileType: "AUDIO", startFrom: 300, settings: { played_threshold_percent: 0.5 } },
+    expected: { uri: "pkg:/images/icons/headphones.png", opacity: 0.55, label: "Started" },
+  },
+  account_any_progress_row_is_played: {
+    input: { check: "accountRowMark", fileType: "VIDEO", startFrom: 300, settings: { played_threshold_percent: 0 } },
+    expected: { uri: "pkg:/images/icons/eye.png", opacity: 1, label: "Played" },
+  },
+  account_missing_threshold_row_is_started: {
+    input: { check: "accountRowMark", fileType: "VIDEO", startFrom: 300, settings: {} },
+    expected: { uri: "pkg:/images/icons/eye.png", opacity: 0.55, label: "Started" },
+  },
   missing_file_type_has_no_mark: { input: { check: "rowMark", startFrom: 1, threshold: 90 }, expected: "none" },
   folder_has_no_mark: { input: { check: "rowMark", fileType: "FOLDER", startFrom: 1, threshold: 90 }, expected: "none" },
   played_resumes_at_0: { input: { check: "resume", startFrom: 1 }, expected: 0 },
