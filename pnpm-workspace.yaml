@@ -4,5 +4,13 @@ minimumReleaseAgeExclude:
   # First-party packages are trusted (we publish them), so exempt the whole
   # scope from the minimum-release-age policy that guards third-party publishes.
   - '@putdotio/*'
-patchedDependencies:
-  '@alchemy.run/aws@2.0.0-beta.87': patches/@alchemy.run__aws@2.0.0-beta.87.patch
+  - '@alchemy.run/aws@2.0.0-beta.88'
+  - '@alchemy.run/docker@2.0.0-beta.88'
+  - '@alchemy.run/kubernetes@2.0.0-beta.88'
+  - '@alchemy.run/node-utils@2.0.0-beta.88'
+  - '@alchemy.run/sql@2.0.0-beta.88'
+  - '@distilled.cloud/aws4signer@1.0.0-rc.23'
+  - '@distilled.cloud/aws@1.0.0-rc.23'
+  - '@distilled.cloud/core@1.0.0-rc.23'
+  - '@distilled.cloud/s3@1.0.0-rc.23'
+  - alchemy@2.0.0-beta.88
