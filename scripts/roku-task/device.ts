@@ -28,13 +28,19 @@ export async function checkRokuDevTarget(): Promise<void> {
       console.log(`Device reports as "${summary.name}".`);
       console.log("Dev server is ready.");
       return;
-    } catch {
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
       if (attempt === ecpWaitAttempts()) {
-        throw new Error(`Roku ECP did not become ready after ${attempt} attempt(s).`);
+        throw new Error(`Roku ECP did not become ready after ${attempt} attempt(s): ${reason}`, {
+          cause: error,
+        });
       }
+
+      console.log(
+        `Roku ECP is not ready yet (${reason}); retrying (${attempt}/${ecpWaitAttempts()})...`,
+      );
     }
 
-    console.log(`Roku ECP is not ready yet; retrying (${attempt}/${ecpWaitAttempts()})...`);
     await sleep(5_000);
   }
 }
