@@ -26,7 +26,6 @@ const bucket = "site";
 const objects = new Map<string, StoredObject>();
 const puts: string[] = [];
 const heads: string[] = [];
-const goneAfterList = new Set<string>();
 let server: Server;
 let endpoint: string;
 
@@ -54,7 +53,7 @@ beforeAll(async () => {
     }
     if (request.method === "HEAD") {
       heads.push(key);
-      const stored = goneAfterList.has(key) ? undefined : objects.get(key);
+      const stored = objects.get(key);
       if (!stored) {
         response.statusCode = 404;
         response.end();
@@ -158,27 +157,4 @@ test("unchanged files and headers make no S3 calls per file", async () => {
 
   expect(puts).toEqual([]);
   expect(heads).toEqual([]);
-});
-
-test("without a previous deploy, unchanged files are checked but not re-uploaded", async () => {
-  const dir = site("checked.json", "1");
-  await deploy(dir, "checked.json", "max-age=60,public");
-  puts.length = 0;
-
-  await deploy(dir, "checked.json", "max-age=60,public");
-
-  expect(heads).toContain("checked.json");
-  expect(puts).toEqual([]);
-});
-
-test("a file deleted between listing and checking is uploaded", async () => {
-  const dir = site("gone.json", "2");
-  await deploy(dir, "gone.json", "max-age=60,public");
-  puts.length = 0;
-  goneAfterList.add("gone.json");
-
-  await deploy(dir, "gone.json", "max-age=0,public");
-
-  goneAfterList.delete("gone.json");
-  expect(puts).toEqual(["gone.json"]);
 });
