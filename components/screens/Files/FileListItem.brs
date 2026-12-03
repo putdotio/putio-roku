@@ -8,12 +8,12 @@ sub ensureFileListItemNodes()
         m.icon = m.top.findNode("icon")
         m.title = m.top.findNode("title")
         m.description = m.top.findNode("description")
-        m.watchedEye = m.top.findNode("watchedEye")
+        m.playbackMark = m.top.findNode("playbackMark")
         m.spinner = m.top.findNode("spinner")
         m.spinnerAnimation = m.top.FindNode("spinnerAnimation")
         setDialogNodeColor(m.title, "text")
         setDialogNodeColor(m.description, "textMuted")
-        setDialogNodeColor(m.watchedEye, "textMuted")
+        setDialogNodeColor(m.playbackMark, "textMuted")
         applyTypography(m.title, "h2")
         applyTypography(m.description, "caption")
     end if
@@ -34,7 +34,7 @@ sub itemContentChanged()
     setTitle(file)
     setDescription(file)
     applyListItemLoading(m.spinner, m.spinnerAnimation, isLoading)
-    setWatchedEye(file)
+    setPlaybackMark(file)
 end sub
 
 sub updateFocus()
@@ -84,10 +84,16 @@ sub setIcon(file)
     setDialogNodeColor(m.icon, "primary")
 end sub
 
-sub setWatchedEye(file)
-    if isPlayableMediaFileType(file.file_type) and isPlayedStartFrom(file.start_from, getAccountPlayedThresholdPercent())
-        m.watchedEye.visible = "true"
-    else
-        m.watchedEye.visible = "false"
+sub setPlaybackMark(file)
+    mark = getFileRowPlaybackMark(file.file_type, file.start_from, getAccountPlayedThresholdPercent())
+    if mark = invalid
+        m.playbackMark.visible = false
+        m.playbackMark.audioGuideText = ""
+        return
     end if
+
+    m.playbackMark.uri = mark.uri
+    m.playbackMark.opacity = mark.opacity
+    m.playbackMark.audioGuideText = mark.label
+    m.playbackMark.visible = true
 end sub

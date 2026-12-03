@@ -308,7 +308,7 @@ sub init()
             title: "FileListItem",
             listTitle: "Rows / files",
             section: "Rows",
-            description: "Files list rows with file type icons, metadata, watched state, and loading state.",
+            description: "Files list rows with file type icons, metadata, played and started marks for video and audio, and loading state.",
             component: "listItem",
         },
         {
@@ -316,7 +316,7 @@ sub init()
             title: "FileListItem / watched focused",
             listTitle: "Rows / watched",
             section: "Rows",
-            description: "Focused file row with the watched eye inset from the trailing edge.",
+            description: "Focused file row with the played eye inset from the trailing edge.",
             component: "listItem",
         },
         {
@@ -898,8 +898,12 @@ end function
 sub renderFileListItemStory()
     content = createObject("roSGNode", "ContentNode")
     addFileListItem(content, "Sintel.mp4", "VIDEO", 734003200, "2026-05-18T18:42:00Z", 1, false)
+    addFileListItem(content, "Big Buck Bunny.mp4", "VIDEO", 276134947, "2026-05-18T12:10:00Z", 300, false)
+    addFileListItem(content, "Tears of Steel.mkv", "VIDEO", 581000000, "2026-05-17T20:00:00Z", 0, false)
     addFileListItem(content, "Camera Uploads", "FOLDER", 0, "2026-05-17T15:14:00Z", 0, false)
-    addFileListItem(content, "Roadtrip Mix.flac", "AUDIO", 119537664, "2026-05-15T09:05:00Z", 0, false)
+    addFileListItem(content, "Roadtrip Mix.flac", "AUDIO", 119537664, "2026-05-15T09:05:00Z", 1, false)
+    addFileListItem(content, "Morning Podcast.mp3", "AUDIO", 48234496, "2026-05-14T07:30:00Z", 300, false)
+    addFileListItem(content, "Field Recording.wav", "AUDIO", 30408704, "2026-05-13T16:45:00Z", 0, false)
     addFileListItem(content, "Still loading metadata.mkv", "VIDEO", 0, "2026-05-12T21:30:00Z", 0, true)
 
     list = createPreviewMarkupList("FileListItem")
