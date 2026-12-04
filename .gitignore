@@ -1,6 +1,7 @@
 .env
 .env.local
 .env.local.*
+!.env.example
 .claude/worktrees/
 .putio-cli/
 .local/

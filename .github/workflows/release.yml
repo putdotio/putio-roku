@@ -89,7 +89,7 @@ jobs:
 
       - name: Create release bot token
         id: release-bot
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
@@ -250,6 +250,7 @@ jobs:
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       AWS_ROUTE53_ZONE_ID: ${{ vars.AWS_ROUTE53_ZONE_ID }}
+      AWS_SITE_BUCKET_NAME: ${{ vars.AWS_SITE_BUCKET_NAME }}
       AWS_WILDCARD_CERT_ARN: ${{ vars.AWS_WILDCARD_CERT_ARN }}
 
     steps:
