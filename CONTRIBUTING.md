@@ -28,6 +28,8 @@ open that IP in a browser, sign in as `rokudev`, and upload the ZIP unextracted.
 
 ## Run Locally
 
+Run `pnpm roku fonts-setup` once to bundle GT America in local builds.
+
 Check that the Roku developer endpoint is reachable:
 
 ```bash

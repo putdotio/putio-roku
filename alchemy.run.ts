@@ -24,6 +24,7 @@ export default Alchemy.Stack(
 
     const hostedZoneId = yield* Config.NonEmptyString("AWS_ROUTE53_ZONE_ID");
     const cert = yield* Config.NonEmptyString("AWS_WILDCARD_CERT_ARN");
+    const bucketName = yield* Config.NonEmptyString("AWS_SITE_BUCKET_NAME");
     const runId = yield* Config.String("GITHUB_RUN_ID").pipe(Config.withDefault("local"));
 
     const site = yield* AWS.Website.StaticSite("Site", {
@@ -33,7 +34,7 @@ export default Alchemy.Stack(
         output: ".",
         env: { ROKU_DEPLOY_RUN: runId },
       },
-      bucketName: "putio-roku-production-068203738331",
+      bucketName,
       errorPage: "index.html",
       assets: { fileOptions: fileOptions() },
       invalidation: {
