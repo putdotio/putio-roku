@@ -181,13 +181,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@alchemy.run/aws@2.0.0-beta.88': 5645dd91c6b515bec922fc1c524e66f8238a27271d79649d1e0a6f9bbb93508f
+
 importers:
 
   .:
     devDependencies:
       '@alchemy.run/aws':
         specifier: 2.0.0-beta.88
-        version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)
+        version: 2.0.0-beta.88(patch_hash=5645dd91c6b515bec922fc1c524e66f8238a27271d79649d1e0a6f9bbb93508f)(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)
       '@distilled.cloud/aws':
         specifier: 1.0.0-rc.23
         version: 1.0.0-rc.23(effect@4.2.0)
@@ -2150,7 +2153,7 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/aws@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)':
+  '@alchemy.run/aws@2.0.0-beta.88(patch_hash=5645dd91c6b515bec922fc1c524e66f8238a27271d79649d1e0a6f9bbb93508f)(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)':
     dependencies:
       '@alchemy.run/docker': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)
       '@alchemy.run/kubernetes': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.11)(yaml@2.9.1))(ws@8.23.1))(effect@4.2.0)

@@ -1,0 +1,73 @@
+diff --git a/lib/CloudFront/KvEntries.js b/lib/CloudFront/KvEntries.js
+index f36fc1e786f921f7093495e962700972a119f141..1a016a8764c1e2c29290ae056fc3ec72407c128d 100644
+--- a/lib/CloudFront/KvEntries.js
++++ b/lib/CloudFront/KvEntries.js
+@@ -36,6 +36,7 @@ import { extractValue, getKvsEtag, isKvsPreconditionFailed, cappedKvsRetrySchedu
+  */
+ export const KvEntries = Resource("AWS.CloudFront.KvEntries");
+ const BATCH_SIZE = 50;
++const LIST_PAGE_SIZE = 50;
+ const resolveEntries = (entries) => Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, value]));
+ export const KvEntriesProvider = () => Provider.effect(KvEntries, 
+ // @ts-expect-error
+@@ -47,6 +48,7 @@ Effect.gen(function* () {
+             const resp = yield* kvs.listKeys({
+                 KvsARN: store,
+                 NextToken: nextToken,
++                MaxResults: LIST_PAGE_SIZE,
+             });
+             for (const item of resp.Items ?? []) {
+                 keys.push({
+@@ -93,15 +95,28 @@ Effect.gen(function* () {
+             remainingDeletes = remainingDeletes.slice(batchDeletes.length);
+         }
+     });
+-    const upload = Effect.fn(function* (store, namespace, entries, oldEntries) {
++    const sync = Effect.fn(function* (store, namespace, entries, purgeStale) {
++        const prefix = `${namespace}:`;
++        const live = new Map();
++        for (const item of yield* collectAllKeys(store)) {
++            if (item.Key.startsWith(prefix))
++                live.set(item.Key.slice(prefix.length), item.Value);
++        }
+         const puts = [];
+         for (const [key, value] of Object.entries(entries)) {
+-            if (oldEntries === undefined || oldEntries[key] !== value) {
+-                puts.push({ Key: `${namespace}:${key}`, Value: value });
++            if (live.get(key) !== value) {
++                puts.push({ Key: `${prefix}${key}`, Value: value });
++            }
++        }
++        const deletes = [];
++        if (purgeStale) {
++            for (const key of live.keys()) {
++                if (!(key in entries))
++                    deletes.push({ Key: `${prefix}${key}` });
+             }
+         }
+-        if (puts.length > 0) {
+-            yield* batchUpdateKeys(store, undefined, puts, []);
++        if (puts.length > 0 || deletes.length > 0) {
++            yield* batchUpdateKeys(store, undefined, puts, deletes);
+         }
+     });
+     const purge = Effect.fn(function* (store, namespace, keepEntries) {
+@@ -170,17 +185,7 @@ Effect.gen(function* () {
+         reconcile: withKvsRegionFn(Effect.fn(function* ({ news }) {
+             return yield* retryForKvsReadiness(Effect.gen(function* () {
+                 const entries = resolveEntries(news.entries);
+-                // Observe — diff against the live entries so we only `Put`
+-                // keys whose values actually differ.
+-                const priorEntries = yield* observeEntries(news.store, news.namespace, entries, false);
+-                // Sync entries — push the changed keys.
+-                yield* upload(news.store, news.namespace, entries, priorEntries);
+-                // Sync stale keys — when `purge` is set, list every key
+-                // under the namespace and delete anything not in the
+-                // desired set. This converges adopted/drifted state.
+-                if (news.purge) {
+-                    yield* purge(news.store, news.namespace, entries);
+-                }
++                yield* sync(news.store, news.namespace, entries, news.purge ?? false);
+                 return {
+                     store: news.store,
+                     namespace: news.namespace,
