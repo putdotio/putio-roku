@@ -8,8 +8,16 @@ sub installUpdate()
     status = "failed"
 
     if downloadUpdatePackage(getUpdatePackageUrl(m.top.version), packagePath)
+        package = CreateObject("roByteArray")
+        failure = "failed"
+        if package.readFile(packagePath)
+            failure = readUpdatePackageFailure(package, m.top.sha256, sha256Hex)
+        end if
+
         boundary = "putio-" + CreateObject("roDeviceInfo").GetRandomUUID()
-        if writeInstallerBody(boundary, packagePath, bodyPath)
+        if failure <> ""
+            status = failure
+        else if writeInstallerBody(boundary, package, bodyPath)
             status = postToDevInstaller(boundary, bodyPath, m.top.password)
         end if
     end if
@@ -41,12 +49,7 @@ function downloadUpdatePackage(url as string, path as string) as boolean
     return msg.getResponseCode() = 200
 end function
 
-function writeInstallerBody(boundary as string, packagePath as string, bodyPath as string) as boolean
-    package = CreateObject("roByteArray")
-    if package.readFile(packagePath) = false or isZipArchive(package) = false
-        return false
-    end if
-
+function writeInstallerBody(boundary as string, package as object, bodyPath as string) as boolean
     head = CreateObject("roByteArray")
     head.fromAsciiString(buildInstallerBodyHead(boundary))
     tail = CreateObject("roByteArray")

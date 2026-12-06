@@ -24,6 +24,7 @@ type DriverResult = {
   sends: Record<"no_dsn" | "no_account" | "key_missing" | "enabled" | "disabled", boolean>;
   source_request_failure: SentryEvent;
   conversion_failure: SentryEvent;
+  update_verification_failure: SentryEvent;
 } & Record<(typeof playbackEvents)[number], SentryEvent>;
 
 const deviceTags = ["connection_type", "roku_model", "roku_os", "video_mode"];
@@ -69,6 +70,7 @@ const allowedTags = {
     "streaming_method",
     "file_id",
   ],
+  update_verification_failure: ["roku_model", "roku_os", "telemetry_event", "update_failure", "update_version"],
   source_request_failure: [
     ...deviceTags,
     "telemetry_event",
@@ -88,6 +90,7 @@ async function runDriver(): Promise<DriverResult> {
     "components/shared/Sentry/Sentry.brs",
     "components/shared/Playback/DirectPlayCheck.brs",
     "components/shared/Sentry/PlaybackTelemetry.brs",
+    "components/shared/Sentry/UpdateTelemetry.brs",
     "test/sentry/sentry-privacy.brs",
   ].map((file) => join(repoRoot, file));
   const [output] = await execute(files, {
@@ -117,7 +120,12 @@ describe("Sentry reporting", () => {
     });
   });
 
-  it.each([...playbackEvents, "source_request_failure", "conversion_failure"] as const)(
+  it.each([
+    ...playbackEvents,
+    "source_request_failure",
+    "conversion_failure",
+    "update_verification_failure",
+  ] as const)(
     "keeps account data, filenames, titles, URLs and tokens out of %s",
     (name) => {
       expect(JSON.stringify(result[name]).toLowerCase()).not.toContain("secret");
@@ -132,6 +140,7 @@ describe("Sentry reporting", () => {
   it.each([
     ["source_request_failure", allowedTags.source_request_failure],
     ["conversion_failure", allowedTags.conversion_failure],
+    ["update_verification_failure", allowedTags.update_verification_failure],
   ] as const)("sends only allowlisted tags on %s", (name, tags) => {
     expect(Object.keys(result[name].tags).sort()).toEqual([...tags].sort());
   });

@@ -1,5 +1,6 @@
 ' Driver for update-check.test.ts, run by the @rokucommunity/brs interpreter.
 function main() as string
+    m.verifiedMessages = []
     return formatJson({
         newer: [
             isNewerAppVersion("2.19.0", "2.18.00004"),
@@ -12,10 +13,27 @@ function main() as string
             isNewerAppVersion(invalid, "2.18.4")
         ],
         manifest: [
-            readUpdateManifestVersion("{""version"":""2.19.0""}"),
-            readUpdateManifestVersion("{""version"":2}"),
-            readUpdateManifestVersion("<!doctype html>"),
-            readUpdateManifestVersion("")
+            readUpdateManifest("{""version"":""2.19.0"",""sha256"":""" + string(64, "a") + """,""signature"":""c2ln""}"),
+            readUpdateManifest("{""version"":""2.19.0""}"),
+            readUpdateManifest("{""version"":""2.19.0"",""sha256"":""" + string(64, "A") + """,""signature"":""not base64!""}"),
+            readUpdateManifest("{""version"":2}"),
+            readUpdateManifest("<!doctype html>"),
+            readUpdateManifest("")
+        ],
+        signedMessage: buildUpdateSignedMessage("2.19.0", "ab").split(chr(10)),
+        manifestFailure: [
+            readUpdateManifestFailure({version: "2.19.0", sha256: "ab", signature: "c2ln"}, fakeVerifyActive),
+            readUpdateManifestFailure({version: "2.19.0", sha256: "ab", signature: "c2ln"}, fakeVerifyBackup),
+            readUpdateManifestFailure({version: "2.19.0", sha256: "ab", signature: "c2ln"}, fakeVerifyNone),
+            readUpdateManifestFailure({version: "2.19.0", sha256: "", signature: ""}, fakeVerifyActive),
+            readUpdateManifestFailure(invalid, fakeVerifyActive)
+        ],
+        verifiedMessages: m.verifiedMessages,
+        packageFailure: [
+            readUpdatePackageFailure(bytesFromHex("504B0304"), "504b0304", fakeSha256),
+            readUpdatePackageFailure(bytesFromHex("504B0305"), "504b0304", fakeSha256),
+            readUpdatePackageFailure(bytesFromHex("504B030400"), "504b0304", fakeSha256),
+            readUpdatePackageFailure(bytesFromHex("504B0304"), "", fakeSha256)
         ],
         offer: [
             shouldOfferAppUpdate("2.19.0", "2.18.00004", ""),
@@ -67,4 +85,21 @@ end function
 
 function fakeMd5(text as string) as string
     return "h(" + text + ")"
+end function
+
+function fakeVerifyActive(keyPath as string, message as string, signature as string) as boolean
+    m.verifiedMessages.push(keyPath.mid(keyPath.instr("update-signing")) + " " + signature)
+    return keyPath.instr("active") >= 0
+end function
+
+function fakeVerifyBackup(keyPath as string, message as string, signature as string) as boolean
+    return keyPath.instr("backup") >= 0
+end function
+
+function fakeVerifyNone(keyPath as string, message as string, signature as string) as boolean
+    return false
+end function
+
+function fakeSha256(bytes as object) as string
+    return ucase(bytes.toHexString())
 end function

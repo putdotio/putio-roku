@@ -234,6 +234,52 @@ jobs:
         id: finalized
         run: echo "ready=true" >> "$GITHUB_OUTPUT"
 
+  sign:
+    if: ${{ needs.release.outputs.release_ready == 'true' }}
+    name: Sign released ZIP
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
+    needs:
+      - release
+    environment:
+      name: update-signing
+      deployment: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Sign release ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUTIO_ROKU_UPDATE_SIGNING_KEY: ${{ secrets.PUTIO_ROKU_UPDATE_SIGNING_KEY }}
+          RELEASE_VERSION: ${{ needs.release.outputs.release_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/signed
+          gh release download "v${RELEASE_VERSION}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "putio-roku-v${RELEASE_VERSION}.zip" \
+            --dir dist/signed
+          node scripts/sign-update.ts "dist/signed/putio-roku-v${RELEASE_VERSION}.zip" "${RELEASE_VERSION}" dist/signed/version.json
+
+      - name: Upload signed manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-manifest
+          path: dist/signed/version.json
+          if-no-files-found: error
+          retention-days: 7
+
   deploy:
     if: ${{ needs.release.outputs.release_ready == 'true' }}
     name: Deploy released ZIP
@@ -241,6 +287,7 @@ jobs:
     timeout-minutes: 20
     needs:
       - release
+      - sign
     environment:
       name: production
       url: https://${{ vars.ROKU_DOMAIN }}/v2.zip
@@ -272,6 +319,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Download signed manifest
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-manifest
+          path: dist/signed
+
       - name: Prepare hosted release payload
         env:
           GH_TOKEN: ${{ github.token }}
@@ -296,7 +349,9 @@ jobs:
 
           cp "${release_zip}" dist/public/v2.zip
           cp "${release_zip}" "dist/public/releases/v2/${RELEASE_VERSION}.zip"
-          jq -cn --arg version "${RELEASE_VERSION}" '{version: $version}' > dist/public/version.json
+          jq -e --arg version "${RELEASE_VERSION}" --arg sha256 "$(sha256sum "${release_zip}" | cut -d' ' -f1)" \
+            '.version == $version and .sha256 == $sha256' dist/signed/version.json > /dev/null
+          cp dist/signed/version.json dist/public/version.json
 
           # Root landing: redirect bare domain + unknown paths to the help article
           cp infra/site-root/index.html dist/public/index.html

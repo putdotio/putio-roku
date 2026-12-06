@@ -48,17 +48,61 @@ function isNewerAppVersion(candidate as dynamic, current as dynamic) as boolean
     return false
 end function
 
-function readUpdateManifestVersion(body as dynamic) as string
+function readUpdateManifest(body as dynamic) as dynamic
     if GetInterface(body, "ifString") = invalid or body = ""
-        return ""
+        return invalid
     end if
 
     data = ParseJson(body)
     if GetInterface(data, "ifAssociativeArray") = invalid
-        return ""
+        return invalid
     end if
 
-    return formatAppVersion(data.version)
+    version = formatAppVersion(data.version)
+    if version = ""
+        return invalid
+    end if
+
+    manifest = { version: version, sha256: "", signature: "" }
+    if GetInterface(data.sha256, "ifString") <> invalid and CreateObject("roRegex", "^[0-9a-f]{64}$", "").isMatch(data.sha256)
+        manifest.sha256 = data.sha256
+    end if
+    if GetInterface(data.signature, "ifString") <> invalid and CreateObject("roRegex", "^[A-Za-z0-9+/]+={0,2}$", "").isMatch(data.signature)
+        manifest.signature = data.signature
+    end if
+
+    return manifest
+end function
+
+function getUpdatePublicKeyPaths() as object
+    return [
+        "pkg:/components/shared/UpdateCheck/update-signing-active.pem",
+        "pkg:/components/shared/UpdateCheck/update-signing-backup.pem"
+    ]
+end function
+
+function buildUpdateSignedMessage(version as string, sha256 as string) as string
+    lf = chr(10)
+    return "putio-roku-update-v1" + lf + version + lf + sha256 + lf
+end function
+
+function readUpdateManifestFailure(manifest as dynamic, verify as function) as string
+    if manifest = invalid
+        return "manifest"
+    end if
+
+    if manifest.sha256 = "" or manifest.signature = ""
+        return "unsigned"
+    end if
+
+    message = buildUpdateSignedMessage(manifest.version, manifest.sha256)
+    for each keyPath in getUpdatePublicKeyPaths()
+        if verify(keyPath, message, manifest.signature)
+            return ""
+        end if
+    end for
+
+    return "signature"
 end function
 
 function shouldOfferAppUpdate(latest as dynamic, current as dynamic, dismissed as dynamic) as boolean
@@ -160,6 +204,18 @@ function isZipArchive(bytes as object) as boolean
     end if
 
     return bytes[0] = &h50 and bytes[1] = &h4B and bytes[2] = &h03 and bytes[3] = &h04
+end function
+
+function readUpdatePackageFailure(bytes as object, expectedSha256 as string, sha256 as function) as string
+    if isZipArchive(bytes) = false
+        return "failed"
+    end if
+
+    if expectedSha256 = "" or lcase(sha256(bytes)) <> expectedSha256
+        return "unverified"
+    end if
+
+    return ""
 end function
 
 function readInstallerStatus(responseCode as integer, body as dynamic) as string

@@ -5,6 +5,8 @@
   <script type="text/brightscript" uri="pkg:/components/shared/KeyUtils.brs" />
   <script type="text/brightscript" uri="pkg:/source/BuildConfig.brs" />
   <script type="text/brightscript" uri="pkg:/components/shared/UpdateCheck/UpdateCheck.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/Sentry/Sentry.brs" />
+  <script type="text/brightscript" uri="pkg:/components/shared/Sentry/UpdateTelemetry.brs" />
   <script type="text/brightscript" uri="pkg:/components/App.brs" />
 
   <interface>

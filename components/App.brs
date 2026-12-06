@@ -8,6 +8,7 @@ function init()
     m.hostedDialogSourceScreen = invalid
     m.clearingHostedDialogField = false
     m.updateInstallRequested = false
+    m.latestUpdateSha256 = ""
     m.screenHost = m.top.findNode("screenHost")
     m.appDialog = m.top.findNode("appDialog")
     m.appDialog.observeField("buttonSelected", "onAppDialogButtonSelected")
@@ -510,6 +511,10 @@ end sub
 sub onLatestVersionChecked(obj)
     m.updateCheckTask.unobserveField("latestVersion")
     latestVersion = obj.getData()
+    m.latestUpdateSha256 = m.updateCheckTask.latestSha256
+    if m.updateCheckTask.verificationFailure <> ""
+        sentryCaptureEvent(createUpdateVerificationEvent(m.updateCheckTask.verificationFailure, ""))
+    end if
     m.global.latestAppVersion = latestVersion
 
     currentVersion = createObject("roAppInfo").GetVersion()
@@ -630,6 +635,7 @@ sub startUpdateInstall(password as string)
     showUpdateInstallingDialog()
     m.updateInstallTask = createObject("roSGNode", "UpdateInstallTask")
     m.updateInstallTask.version = m.offeredUpdateVersion
+    m.updateInstallTask.sha256 = m.latestUpdateSha256
     m.updateInstallTask.password = password
     m.updateInstallTask.observeField("status", "onUpdateInstallStatus")
     m.updateInstallTask.control = "RUN"
@@ -650,6 +656,10 @@ sub onUpdateInstallStatus(obj)
     m.updateInstallTask = invalid
     status = obj.getData()
 
+    if status = "unverified"
+        sentryCaptureEvent(createUpdateVerificationEvent("package", m.offeredUpdateVersion))
+    end if
+
     if status = "badPassword"
         m.storage.Delete("devInstallerPassword")
         m.storage.Flush()
@@ -661,7 +671,7 @@ sub onUpdateInstallStatus(obj)
 
     if status = "badPassword"
         showUpdatePasswordDialog(true)
-    else if status = "failed"
+    else if status = "failed" or status = "unverified"
         showUpdateFailedDialog()
     end if
 end sub
