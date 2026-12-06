@@ -8,7 +8,7 @@ function sink(): NodeJS.WriteStream {
   return new Writable({ write: (_chunk, _encoding, done) => done() }) as NodeJS.WriteStream;
 }
 
-it("offers each newer build once and reads dev installer outcomes", async () => {
+it("offers each signed newer build once and reads dev installer outcomes", async () => {
   const files = [
     "components/shared/UpdateCheck/UpdateCheck.brs",
     "test/update/update-check.brs",
@@ -22,7 +22,18 @@ it("offers each newer build once and reads dev installer outcomes", async () => 
 
   expect(JSON.parse(String(output))).toEqual({
     newer: [true, true, true, false, false, false, false, false],
-    manifest: ["2.19.0", "", "", ""],
+    manifest: [
+      { version: "2.19.0", sha256: "a".repeat(64), signature: "c2ln" },
+      { version: "2.19.0", sha256: "", signature: "" },
+      { version: "2.19.0", sha256: "", signature: "" },
+      null,
+      null,
+      null,
+    ],
+    signedMessage: ["putio-roku-update-v1", "2.19.0", "ab", ""],
+    manifestFailure: ["", "", "signature", "unsigned", "manifest"],
+    verifiedMessages: ["update-signing-active.pem c2ln"],
+    packageFailure: ["", "failed", "unverified", "unverified"],
     offer: [true, false, true, false],
     description: ["2.18.00004  |  2.19.0 available", "2.18.00004"],
     packageUrl: "https://roku.put.io/releases/v2/2.21.0.zip",

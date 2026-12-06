@@ -153,6 +153,7 @@ function main() as string
     })))
 
     result.conversion_failure = parseJSON(formatJSON(createConversionFailureEvent("NOT_AVAILABLE", "hls", file)))
+    result.update_verification_failure = parseJSON(formatJSON(createUpdateVerificationEvent("signature", "2.28.0")))
 
     return formatJSON(result)
 end function
