@@ -22,6 +22,7 @@ const playbackEvents = [
   "playback_failure_audio_only",
   "playback_failure_video_only",
   "playback_failure_no_media_info",
+  "playback_failure_no_streams",
 ] as const;
 
 const mediaInfoFixtures: Record<(typeof playbackEvents)[number], MediaInfoFixture> = {
@@ -33,6 +34,7 @@ const mediaInfoFixtures: Record<(typeof playbackEvents)[number], MediaInfoFixtur
   playback_failure_audio_only: "audio_only",
   playback_failure_video_only: "video_only",
   playback_failure_no_media_info: "missing",
+  playback_failure_no_streams: "no_streams",
 };
 
 type DriverResult = {
@@ -243,7 +245,7 @@ describe("Sentry reporting", () => {
       device_check: "pass",
       engine_error_domain: "mediaerror",
       engine_error_code: "-5",
-      source_request_status: "none",
+      source_request_status: "unknown",
       container_family: "matroska",
       video_codec: "hevc",
       video_profile: "main 10",
