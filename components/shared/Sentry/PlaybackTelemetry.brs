@@ -41,9 +41,11 @@ function createPlaybackFailureEvent(input as object) as object
     mediaInfo = sentryFileField(file, "media_info")
     videoStream = invalid
     audioStream = invalid
-    if mediaInfo <> invalid and mediaInfo.streams <> invalid
+    absentStream = "unknown"
+    if mediaInfo <> invalid and type(mediaInfo.streams) = "roArray"
         videoStream = getDirectPlayVideoStream(mediaInfo.streams)
         audioStream = getDirectPlayAudioStream(mediaInfo.streams)
+        absentStream = "none"
     end if
 
     event = sentryCreateAnonymousEvent("playback " + outcome + ": " + summary, level)
@@ -69,14 +71,14 @@ function createPlaybackFailureEvent(input as object) as object
         source_request_status: input.httpStatus,
         file_id: sentryFileId(file),
         container_family: sentryContainerFamily(mediaInfo),
-        video_codec: sentryStreamField(videoStream, "codec_name"),
-        video_profile: sentryStreamField(videoStream, "profile"),
-        video_level: sentryStreamField(videoStream, "level"),
-        video_bit_depth: sentryStreamField(videoStream, "bit_depth"),
-        video_resolution: sentryVideoResolution(videoStream),
-        video_hdr: sentryStreamField(videoStream, "hdr"),
-        audio_codec: sentryStreamField(audioStream, "codec_name"),
-        audio_channels: sentryStreamField(audioStream, "channels"),
+        video_codec: sentryStreamField(videoStream, "codec_name", absentStream),
+        video_profile: sentryStreamField(videoStream, "profile", absentStream),
+        video_level: sentryStreamField(videoStream, "level", absentStream),
+        video_bit_depth: sentryStreamField(videoStream, "bit_depth", absentStream),
+        video_resolution: sentryVideoResolution(videoStream, absentStream),
+        video_hdr: sentryStreamField(videoStream, "hdr", absentStream),
+        audio_codec: sentryStreamField(audioStream, "codec_name", absentStream),
+        audio_channels: sentryStreamField(audioStream, "channels", absentStream),
     })
 
     return event
@@ -230,21 +232,24 @@ function sentryContainerFamily(mediaInfo as object) as string
     return "other"
 end function
 
-function sentryStreamField(stream as object, key as string) as string
-    if stream = invalid or stream[key] = invalid
+function sentryStreamField(stream as object, key as string, absentStream as string) as string
+    if stream = invalid
+        return absentStream
+    end if
+    if stream[key] = invalid
         return "unknown"
     end if
 
     return LCase(sentryTagValue(stream[key]))
 end function
 
-function sentryVideoResolution(stream as object) as string
+function sentryVideoResolution(stream as object, absentStream as string) as string
     if stream = invalid
-        return "unknown"
+        return absentStream
     end if
 
-    width = sentryStreamField(stream, "width")
-    height = sentryStreamField(stream, "height")
+    width = sentryStreamField(stream, "width", absentStream)
+    height = sentryStreamField(stream, "height", absentStream)
     if width = "unknown" or height = "unknown"
         return "unknown"
     end if

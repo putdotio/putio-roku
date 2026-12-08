@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { execute } from "@rokucommunity/brs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { repoRoot } from "../live-test/repo-files.ts";
+import { type MediaInfoFixture, playbackFailureViolations } from "./playback-failure-contract.ts";
 
 type SentryEvent = {
   message: string;
@@ -18,7 +19,21 @@ const playbackEvents = [
   "playback_rescue_engine",
   "playback_rescue_watchdog",
   "playback_rescue_preflight",
+  "playback_failure_audio_only",
+  "playback_failure_video_only",
+  "playback_failure_no_media_info",
 ] as const;
+
+const mediaInfoFixtures: Record<(typeof playbackEvents)[number], MediaInfoFixture> = {
+  playback_failure: "full",
+  playback_failure_hevc_original: "full",
+  playback_rescue_engine: "full",
+  playback_rescue_watchdog: "full",
+  playback_rescue_preflight: "full",
+  playback_failure_audio_only: "audio_only",
+  playback_failure_video_only: "video_only",
+  playback_failure_no_media_info: "missing",
+};
 
 type DriverResult = {
   sends: Record<"no_dsn" | "no_account" | "key_missing" | "enabled" | "disabled", boolean>;
@@ -143,6 +158,51 @@ describe("Sentry reporting", () => {
     ["update_verification_failure", allowedTags.update_verification_failure],
   ] as const)("sends only allowlisted tags on %s", (name, tags) => {
     expect(Object.keys(result[name].tags).sort()).toEqual([...tags].sort());
+  });
+
+  it.each(playbackEvents)("sends only contract values on %s", (name) => {
+    expect(playbackFailureViolations(result[name].tags, mediaInfoFixtures[name])).toEqual([]);
+  });
+
+  it("flags a value outside the contract", () => {
+    const tags = result.playback_failure_audio_only.tags;
+    expect(playbackFailureViolations({ ...tags, failure_mode: "codec" }, "audio_only")).toEqual(["failure_mode=codec"]);
+    expect(playbackFailureViolations({ ...tags, surface: "tv" }, "audio_only")).toEqual(["surface=tv"]);
+    expect(playbackFailureViolations({ ...tags, video_codec: "unknown" }, "audio_only")).toEqual([
+      "video_codec=unknown with media_info audio_only",
+    ]);
+    const { file_id: _, ...withoutFileId } = tags;
+    expect(playbackFailureViolations(withoutFileId, "audio_only")).toEqual(["file_id is missing"]);
+  });
+
+  it("sends none for a stream the original lacks and unknown without media_info", () => {
+    expect(result.playback_failure_audio_only.tags).toMatchObject({
+      container_family: "other",
+      video_codec: "none",
+      video_profile: "none",
+      video_level: "none",
+      video_bit_depth: "none",
+      video_resolution: "none",
+      video_hdr: "none",
+      audio_codec: "flac",
+      audio_channels: "2",
+    });
+    expect(result.playback_failure_video_only.tags).toMatchObject({
+      container_family: "mp4",
+      video_codec: "h264",
+      video_resolution: "1280x720",
+      video_bit_depth: "unknown",
+      audio_codec: "none",
+      audio_channels: "none",
+    });
+    expect(result.playback_failure_no_media_info.tags).toMatchObject({
+      container_family: "unknown",
+      video_codec: "unknown",
+      video_resolution: "unknown",
+      video_hdr: "unknown",
+      audio_codec: "unknown",
+      audio_channels: "unknown",
+    });
   });
 
   it("reports an HEVC Main 10 original failing to decode in Direct play as the contract's example", () => {
