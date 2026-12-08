@@ -175,6 +175,24 @@ describe("Sentry reporting", () => {
     expect(playbackFailureViolations(withoutFileId, "audio_only")).toEqual(["file_id is missing"]);
   });
 
+  it("flags a rescue that carries failure fields or lacks its target", () => {
+    const tags = result.playback_rescue_engine.tags;
+    expect(
+      playbackFailureViolations({ ...tags, engine_error_code: "-5", source_request_status: "400" }, "full"),
+    ).toEqual([
+      "engine_error_code=-5 with playback_outcome rescued",
+      "source_request_status=400 with playback_outcome rescued",
+    ]);
+    expect(playbackFailureViolations({ ...tags, rescue_to: "none", playback_terminal: "true" }, "full")).toEqual([
+      "rescue_to=none with playback_outcome rescued",
+      "playback_terminal=true with playback_outcome rescued",
+    ]);
+    const failed = result.playback_failure.tags;
+    expect(playbackFailureViolations({ ...failed, rescue_reason: "decoder_error" }, "full")).toEqual([
+      "rescue_reason=decoder_error with playback_outcome failed",
+    ]);
+  });
+
   it("sends none for a stream the original lacks and unknown without media_info", () => {
     expect(result.playback_failure_audio_only.tags).toMatchObject({
       container_family: "other",
@@ -265,7 +283,9 @@ describe("Sentry reporting", () => {
       source_kind: "original",
       device_check: "pass",
       engine_error_domain: "mediaerror",
-      engine_error_code: "-5",
+      engine_error_category: "none",
+      engine_error_code: "none",
+      source_request_status: "none",
       file_id: "9001",
       container_family: "matroska",
       video_codec: "h264",

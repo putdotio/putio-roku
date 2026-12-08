@@ -95,6 +95,7 @@ function main() as string
         started: false,
         errorCode: "-5",
         errorInfo: { category: "mediaerror", source: "buffer:loop", errcode: -5, dbgmsg: "demux failed for " + streamUrl },
+        httpStatus: 400,
         file: file,
     })))
 

@@ -70,6 +70,8 @@ export const playbackFailureRules: Record<string, Rule> = {
   audio_channels: mediaFact(number),
 };
 
+const noneOnARescue = ["engine_error_category", "engine_error_code", "source_request_status"];
+
 const videoFacts = ["video_codec", "video_profile", "video_level", "video_bit_depth", "video_resolution", "video_hdr"];
 const audioFacts = ["audio_codec", "audio_channels"];
 
@@ -81,7 +83,16 @@ export function playbackFailureViolations(tags: Record<string, string>, mediaInf
   const outside = Object.entries(tags)
     .filter(([tag, value]) => playbackFailureRules[tag]?.(value) !== true)
     .map(([tag, value]) => `${tag}=${value}`);
-  return [...missing, ...outside, ...mediaFactViolations(tags, mediaInfo)];
+  return [...missing, ...outside, ...rescueViolations(tags), ...mediaFactViolations(tags, mediaInfo)];
+}
+
+function rescueViolations(tags: Record<string, string>): string[] {
+  const rescued = tags.playback_outcome === "rescued";
+  return [
+    ...["rescue_reason", "rescue_to"].filter((tag) => (tags[tag] === NONE) === rescued),
+    ...["playback_terminal"].filter((tag) => tags[tag] === String(rescued)),
+    ...noneOnARescue.filter((tag) => rescued && tags[tag] !== NONE),
+  ].map((tag) => `${tag}=${tags[tag]} with playback_outcome ${tags.playback_outcome}`);
 }
 
 function mediaFactViolations(tags: Record<string, string>, mediaInfo: MediaInfoFixture): string[] {
