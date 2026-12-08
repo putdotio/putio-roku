@@ -53,7 +53,7 @@ function createPlaybackFailureEvent(input as object) as object
     end if
 
     event = sentryCreateAnonymousEvent("playback " + outcome + ": " + summary, level)
-    event.fingerprint = ["roku", outcome, summary, errorCode]
+    event.fingerprint = ["roku", outcome, summary, engineErrorCode]
 
     sentryAddTags(event, {
         telemetry_event: "playback_failure",

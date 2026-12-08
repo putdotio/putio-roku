@@ -19,6 +19,7 @@ const playbackEvents = [
   "playback_rescue_engine",
   "playback_rescue_watchdog",
   "playback_rescue_preflight",
+  "playback_rescue_preflight_container",
   "playback_failure_audio_only",
   "playback_failure_video_only",
   "playback_failure_no_media_info",
@@ -30,6 +31,7 @@ const mediaInfoFixtures: Record<(typeof playbackEvents)[number], MediaInfoFixtur
   playback_rescue_engine: "full",
   playback_rescue_watchdog: "full",
   playback_rescue_preflight: "full",
+  playback_rescue_preflight_container: "full",
   playback_failure_audio_only: "audio_only",
   playback_failure_video_only: "video_only",
   playback_failure_no_media_info: "missing",
@@ -270,7 +272,7 @@ describe("Sentry reporting", () => {
 
     expect(message).toBe("playback rescued: container_unsupported");
     expect(level).toBe("warning");
-    expect(fingerprint).toEqual(["roku", "rescued", "container_unsupported", "-5"]);
+    expect(fingerprint).toEqual(["roku", "rescued", "container_unsupported", "none"]);
     expect(tags).toMatchObject({
       telemetry_event: "playback_failure",
       playback_outcome: "rescued",
@@ -317,6 +319,13 @@ describe("Sentry reporting", () => {
       device_check: "fail",
       engine_error_code: "none",
     });
+  });
+
+  it("groups an engine rescue with a preflight rescue of the same reason", () => {
+    expect(result.playback_rescue_engine.fingerprint).toEqual(["roku", "rescued", "container_unsupported", "none"]);
+    expect(result.playback_rescue_engine.fingerprint).toEqual(result.playback_rescue_preflight_container.fingerprint);
+    expect(result.playback_rescue_watchdog.fingerprint).toEqual(["roku", "rescued", "decoder_error", "none"]);
+    expect(result.playback_failure_hevc_original.fingerprint).toEqual(["roku", "failed", "decode", "-5"]);
   });
 
   it("reports a failed conversion with its status and method", () => {
