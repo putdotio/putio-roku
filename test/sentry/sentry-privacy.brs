@@ -123,6 +123,18 @@ function main() as string
         file: file,
     })))
 
+    result.playback_rescue_preflight_container = parseJSON(formatJSON(createPlaybackFailureEvent({
+        outcome: "rescued",
+        failureMode: "none",
+        rescueReason: "container_unsupported",
+        rescueTo: "converted",
+        method: "file",
+        sourceKind: "original",
+        deviceCheck: "fail",
+        started: false,
+        file: file,
+    })))
+
     hevcFile = {
         id: 9002,
         name: "Secret.Show.S01E01.mkv",
