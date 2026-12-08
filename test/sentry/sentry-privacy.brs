@@ -146,6 +146,22 @@ function main() as string
         file: hevcFile,
     })))
 
+    mediaFactFailure = {
+        outcome: "failed",
+        method: "file",
+        sourceKind: "original",
+        deviceCheck: "pass",
+        started: false,
+        errorCode: "-5",
+        errorInfo: { category: "mediaerror", errcode: -5 },
+    }
+    mediaFactFailure.file = { id: 9003, name: "Secret.Album.flac", media_info: { format: { name: "flac" }, streams: [{ codec_type: "audio", codec_name: "flac", channels: 2 }] } }
+    result.playback_failure_audio_only = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
+    mediaFactFailure.file = { id: 9004, name: "Secret.Silent.mp4", media_info: { format: { name: "mov,mp4,m4a" }, streams: [{ codec_type: "video", codec_name: "h264", profile: "Main", level: 40, width: 1280, height: 720 }] } }
+    result.playback_failure_video_only = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
+    mediaFactFailure.file = { id: 9005, name: "Secret.Unprobed.mkv" }
+    result.playback_failure_no_media_info = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
+
     result.source_request_failure = parseJSON(formatJSON(createSourceRequestFailureEvent(9001, {
         error_type: "NotFound",
         error_message: "Secret.Movie.2026.mkv was not found at " + streamUrl,
