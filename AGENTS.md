@@ -28,7 +28,7 @@
 - Source, asset or config: `pnpm verify`, then device proof for behavior the change touches
 - Modal or component UI: an isolated Lab story whenever it can show the change. `STORY=<story-id> pnpm roku lab-screenshot` installs the story and captures it; `STORY=<story-id> pnpm roku lab-install` installs it without taking a screenshot
 - Auth, files, history, dialogs, settings or get-new-code: `pnpm roku live-test-flow-smoke`; broad routing, player or image refactors: `pnpm roku live-test-flow-full`
-- Fast unit and contract suite (BrightScript playback/account/Sentry/update logic, Alchemy headers/state, live-test helpers): `pnpm roku test-live` (`vitest run`)
+- Fast unit and contract suite (BrightScript playback/account/Sentry/update logic, Alchemy headers/state, live-test helpers): `pnpm roku test-live` (`vitest run`); for TypeScript-only tooling edits, iterate with `pnpm exec vitest run --since-last-run` (`.brs` changes are read via `fs` and require a full `vitest run`)
 
 ## Delivery
 
