@@ -21,10 +21,14 @@ function createPlaybackFailureEvent(input as object) as object
     end if
     rescueReason = "none"
     rescueTo = "none"
+    engineErrorCode = errorCode
+    sourceRequestStatus = input.httpStatus
     summary = failureMode
     if outcome = "rescued"
         rescueReason = sentryTagValue(input.rescueReason)
         rescueTo = sentryTagValue(input.rescueTo)
+        engineErrorCode = "none"
+        sourceRequestStatus = "none"
         summary = rescueReason
     end if
 
@@ -67,8 +71,8 @@ function createPlaybackFailureEvent(input as object) as object
         rescue_to: rescueTo,
         engine_error_domain: LCase(sentryErrorInfoField(errorInfo, "category")),
         engine_error_category: "none",
-        engine_error_code: errorCode,
-        source_request_status: input.httpStatus,
+        engine_error_code: engineErrorCode,
+        source_request_status: sourceRequestStatus,
         file_id: sentryFileId(file),
         container_family: sentryContainerFamily(mediaInfo),
         video_codec: sentryStreamField(videoStream, "codec_name", absentStream),
