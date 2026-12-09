@@ -28,9 +28,9 @@
     "brighterscript": "0.73.8",
     "brighterscript-formatter": "1.8.4",
     "effect": "4.2.0",
-    "oxfmt": "0.81.0",
+    "oxfmt": "0.82.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.28.0"
 }
