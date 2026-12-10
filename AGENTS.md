@@ -8,6 +8,7 @@
 ## Start Here
 
 - [Contributing](./CONTRIBUTING.md): setup, sideload, checks
+- [Design](./DESIGN.md): layout, type, colour, icon and component rules
 - `pnpm verify` steps: `verify` in [scripts/roku-task/build.ts](./scripts/roku-task/build.ts)
 
 ## Ways To Hurt Yourself
