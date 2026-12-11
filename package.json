@@ -22,7 +22,7 @@
     "@putdotio/rokit": "2.6.0",
     "@resvg/resvg-js": "^2.6.2",
     "@rokucommunity/brs": "0.47.6",
-    "@rokucommunity/bslint": "0.8.47",
+    "@rokucommunity/bslint": "0.8.48",
     "@types/node": "^26.6.11",
     "alchemy": "2.0.0-beta.88",
     "brighterscript": "0.73.8",
@@ -32,5 +32,5 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.29.0"
 }
