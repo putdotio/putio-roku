@@ -75,7 +75,7 @@ const noneOnARescue = ["engine_error_category", "engine_error_code", "source_req
 const videoFacts = ["video_codec", "video_profile", "video_level", "video_bit_depth", "video_resolution", "video_hdr"];
 const audioFacts = ["audio_codec", "audio_channels"];
 
-export type MediaInfoFixture = "missing" | "audio_only" | "video_only" | "full";
+export type MediaInfoFixture = "missing" | "no_streams" | "audio_only" | "video_only" | "full";
 
 export function playbackFailureViolations(tags: Record<string, string>, mediaInfo: MediaInfoFixture): string[] {
   const rules = Object.keys(playbackFailureRules);
@@ -83,7 +83,11 @@ export function playbackFailureViolations(tags: Record<string, string>, mediaInf
   const outside = Object.entries(tags)
     .filter(([tag, value]) => playbackFailureRules[tag]?.(value) !== true)
     .map(([tag, value]) => `${tag}=${value}`);
-  return [...missing, ...outside, ...rescueViolations(tags), ...mediaFactViolations(tags, mediaInfo)];
+  const statusOnFailure =
+    tags.playback_outcome === "failed" && tags.source_request_status === NONE
+      ? ["source_request_status=none with playback_outcome failed"]
+      : [];
+  return [...missing, ...outside, ...statusOnFailure, ...rescueViolations(tags), ...mediaFactViolations(tags, mediaInfo)];
 }
 
 function rescueViolations(tags: Record<string, string>): string[] {
@@ -100,12 +104,14 @@ function mediaFactViolations(tags: Record<string, string>, mediaInfo: MediaInfoF
   const expect = (facts: string[], value: string) => facts.forEach((fact) => (expected[fact] = value));
   if (mediaInfo === "missing") {
     expect([...videoFacts, ...audioFacts, "container_family"], UNKNOWN);
+  } else if (mediaInfo === "no_streams") {
+    expect([...videoFacts, ...audioFacts], UNKNOWN);
   } else if (mediaInfo === "audio_only") {
     expect(videoFacts, NONE);
   } else if (mediaInfo === "video_only") {
     expect(audioFacts, NONE);
   }
-  const absentWithoutMediaInfo = mediaInfo === "missing" ? [] : [...videoFacts, ...audioFacts];
+  const absentWithoutMediaInfo = mediaInfo === "missing" || mediaInfo === "no_streams" ? [] : [...videoFacts, ...audioFacts];
   return [
     ...Object.entries(expected)
       .filter(([tag, value]) => tags[tag] !== value)

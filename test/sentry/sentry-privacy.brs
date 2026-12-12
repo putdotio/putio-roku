@@ -174,6 +174,8 @@ function main() as string
     result.playback_failure_video_only = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
     mediaFactFailure.file = { id: 9005, name: "Secret.Unprobed.mkv" }
     result.playback_failure_no_media_info = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
+    mediaFactFailure.file = { id: 9006, name: "Secret.Unprobed.mkv", media_info: { format: { name: "matroska,webm" }, streams: [] } }
+    result.playback_failure_no_streams = parseJSON(formatJSON(createPlaybackFailureEvent(mediaFactFailure)))
 
     result.source_request_failure = parseJSON(formatJSON(createSourceRequestFailureEvent(9001, {
         error_type: "NotFound",
