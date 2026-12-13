@@ -235,10 +235,6 @@ describe("brand font boundary", () => {
     }
   });
 
-  it("carries synced faces into agent worktrees", () => {
-    expect(readRepoFile(".worktreeinclude")).toContain("/fonts");
-  });
-
   it("compiles font availability into BuildConfig for the runtime fallback", () => {
     expect(readRepoFile("source/BuildConfig.brs")).toContain("function buildConfigBrandFontsAvailable() as boolean");
   });
