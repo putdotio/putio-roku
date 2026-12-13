@@ -8,16 +8,10 @@ Prerequisites: Node.js from `.node-version`, `pnpm`, and (for live harness tasks
 pnpm install --frozen-lockfile
 ```
 
-Build-only commands such as `pnpm verify` need no env file. For device work,
-copy the sample and set your Roku target and Developer Mode password:
-
-```bash
-cp .env.example .env
-```
-
-For live harness and device tests, export the test account and fixture variables
-in your shell or place them in the gitignored `.env.local` so screenshots,
-navigation, playback, and track selection run against stable fixtures.
+Run the same install in each worktree. `pnpm verify` needs no env file or device.
+For device work, supply `ROKU_DEV_TARGET` and `ROKU_DEV_PASSWORD` to the command.
+For live tests, also supply the account and fixture variables from
+[`.env.example`](./.env.example). Local `.env` and `.env.local` files are optional.
 
 ### Enable Developer Mode
 
@@ -28,7 +22,8 @@ open that IP in a browser, sign in as `rokudev`, and upload the ZIP unextracted.
 
 ## Run Locally
 
-Run `pnpm roku fonts-setup` once to bundle GT America in local builds.
+Run `pnpm roku fonts-setup` in each checkout that needs GT America.
+Without the fonts, local builds use the Roku system font.
 
 Check that the Roku developer endpoint is reachable:
 
