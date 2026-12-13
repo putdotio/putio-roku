@@ -213,8 +213,8 @@ importers:
         specifier: 0.47.6
         version: 0.47.6(supports-color@7.2.0)
       '@rokucommunity/bslint':
-        specifier: 0.8.48
-        version: 0.8.48(brighterscript@0.73.8)
+        specifier: 0.8.49
+        version: 0.8.49(brighterscript@0.73.9)
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.12
@@ -222,11 +222,11 @@ importers:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.12)(yaml@2.9.1))(ws@8.23.1)
       brighterscript:
-        specifier: 0.73.8
-        version: 0.73.8
+        specifier: 0.73.9
+        version: 0.73.9
       brighterscript-formatter:
-        specifier: 1.8.4
-        version: 1.8.4
+        specifier: 1.8.5
+        version: 1.8.5
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -644,8 +644,8 @@ packages:
   '@rokucommunity/bslib@0.1.1':
     resolution: {integrity: sha512-2ox6EUL+UTtccTbD4dbVjZK3QHa0PHCqpoKMF8lZz9ayzzEP3iVPF8KZR6hOi6bxsIcbGXVjqmtCVkpC4P9SrA==}
 
-  '@rokucommunity/bslint@0.8.48':
-    resolution: {integrity: sha512-+bSI3PJRqBTY7UPbMojXJuwChH6yfsjlL502WiC5UQ0TGrcadkB49nyKmhekYx+JfwgaPzT/u6H2H3BMGDUKtg==}
+  '@rokucommunity/bslint@0.8.49':
+    resolution: {integrity: sha512-/Zt4lHTeFyatnlYwtFgE345I/tGNoXZ/QpYdjypq6jNVchGffu0RphquZN5gw3nj0JUqyRKfkRztKzTJPbxwSQ==}
     hasBin: true
     peerDependencies:
       brighterscript: '>= 0.59.0 < 1'
@@ -1092,12 +1092,12 @@ packages:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
 
-  brighterscript-formatter@1.8.4:
-    resolution: {integrity: sha512-cuBi1iyKyg5pPEcTT2RWpVJMr6jzRKYZUYtSUHOVCLv6YFCkXoC5iPbKt3B+LWO4sqO+kByx5VJx4CIRceMglw==}
+  brighterscript-formatter@1.8.5:
+    resolution: {integrity: sha512-Bh66UjsBzw8MyV25jgQUDbRWjD15a+Xmmjec6gk+Ut1ezUKTwHDgV+dblnxQ/lobuvsCde8Z6QTUy715PLYq6A==}
     hasBin: true
 
-  brighterscript@0.73.8:
-    resolution: {integrity: sha512-5Ct44MEHl12stSsYA/kWfBvjzqbJTx3XYfOsPGh3V+aauWK3HcXVRSbsYZl8PQYeDjt3NOmN+0Hh1MpFRDReWw==}
+  brighterscript@0.73.9:
+    resolution: {integrity: sha512-ZNL1XhYB6nXSllxqSSZi37RG6pwKk9eU1vaGv22svZD+NmKfALLrWdWc+vr4N3SAe683swhU3XrtmwcVk6NkDA==}
     hasBin: true
 
   buffer@5.7.1:
@@ -1777,6 +1777,10 @@ packages:
     resolution: {integrity: sha512-Wi8C+f3sCfJb1SgdkBUYWuWf7GKJr88AzdFUiPrBUfkNZxFoGoAW8iCMg0jtPdku5bge6eyoi91iao3d9UMjTA==}
     hasBin: true
 
+  roku-deploy@3.18.5:
+    resolution: {integrity: sha512-T1F6oqZ+KVy7h33Bs/gYZmGW3EOWUsXcSeC9iggP+RwnyWxYcNn9NwdyccOADNthDEPdFPWS6vLPz6qi2KipkA==}
+    hasBin: true
+
   rolldown@1.2.16:
     resolution: {integrity: sha512-bWvlMpFKiTfDKfnK7FC2MPgPeWCf/Kpwsq49ApdW+FQaBZb6O6dZ4MAPbPUjp7hYQrw/RobqCzn64BRrQecGHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2429,9 +2433,9 @@ snapshots:
 
   '@rokucommunity/bslib@0.1.1': {}
 
-  '@rokucommunity/bslint@0.8.48(brighterscript@0.73.8)':
+  '@rokucommunity/bslint@0.8.49(brighterscript@0.73.9)':
     dependencies:
-      brighterscript: 0.73.8
+      brighterscript: 0.73.9
       fs-extra: 10.1.0
       jsonc-parser: 2.3.1
       minimatch: 3.1.5
@@ -2704,16 +2708,16 @@ snapshots:
     dependencies:
       fill-range: 7.1.1
 
-  brighterscript-formatter@1.8.4:
+  brighterscript-formatter@1.8.5:
     dependencies:
-      brighterscript: 0.73.8
+      brighterscript: 0.73.9
       fast-glob: 3.3.3
       fs-extra: 10.1.0
       jsonc-parser: 3.3.1
       source-map: 0.7.4
       yargs: 17.7.3
 
-  brighterscript@0.73.8:
+  brighterscript@0.73.9:
     dependencies:
       '@rokucommunity/bslib': 0.1.1
       '@rokucommunity/logger': 0.4.2
@@ -2730,7 +2734,7 @@ snapshots:
       lodash.isequal: 4.5.0
       micromatch: 4.0.8
       require-relative: 0.8.7
-      roku-deploy: 3.18.4
+      roku-deploy: 3.18.5
       semver: 7.8.6
       source-map: 0.7.6
       thenby: 1.4.1
@@ -3381,6 +3385,19 @@ snapshots:
       jsonc-parser: 2.3.1
       jszip: 3.10.2
       micromatch: 4.0.8
+      needle: 3.5.0
+      picomatch: 2.3.2
+      semver: 7.8.6
+      xml2js: 0.5.0
+
+  roku-deploy@3.18.5:
+    dependencies:
+      '@rokucommunity/logger': 0.4.2
+      fast-glob: 3.3.3
+      fs-extra: 7.0.1
+      is-glob: 4.0.3
+      jsonc-parser: 2.3.1
+      jszip: 3.10.2
       needle: 3.5.0
       picomatch: 2.3.2
       semver: 7.8.6
