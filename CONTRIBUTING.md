@@ -37,6 +37,11 @@ Build and reinstall the app on the configured Roku:
 pnpm sideload
 ```
 
+Use a dedicated test profile or supply `PUTIO_CLI_TOKEN` to the process.
+Check access with `node scripts/putio-auth-harness.ts auth-prepare`.
+It validates the token without changing the device or saving credentials.
+If it fails, replace the token at its source before installing.
+
 Install this checkout as put.io Dev, already signed in to the test account:
 
 ```bash
