@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { createHmac } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import process from "node:process";
@@ -11,7 +10,6 @@ const execFile = promisify(execFileCallback);
 
 const defaultProfile = "default";
 const defaultApiBaseUrl = "https://api.put.io";
-const totpAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 type AuthStatus = {
   authenticated: boolean;
@@ -48,22 +46,10 @@ type PutioConfig = {
   >;
 };
 
-type LoginResponse = {
-  access_token?: string;
-  error_message?: string;
-  message?: string;
-};
-
 type ValidateTokenResponse = {
   result?: boolean;
   token_scope?: "default" | "two_factor" | string | null;
   user_id?: number;
-};
-
-type VerifyTotpResponse = {
-  token?: string;
-  error_message?: string;
-  message?: string;
 };
 
 function usage(): never {
@@ -77,11 +63,7 @@ function usage(): never {
 environment:
   PUTIO_CLI_PROFILE="<profile-name>"
   PUTIO_CLI_CONFIG_PATH=".putio-cli/<profile-name>.json"
-  PUTIO_TEST_USERNAME="<testing-account-email>"
-  PUTIO_TEST_PASSWORD="<secret>"
-  PUTIO_TEST_TOTP_REFERENCE="<base32-secret>"
-  PUTIO_CLIENT_ID_FIRST_PARTY="<oauth-client-id>"
-  PUTIO_CLIENT_SECRET_FIRST_PARTY="<oauth-client-secret>"
+  PUTIO_CLI_TOKEN="<provisioned test token, overrides the profile>"
   PUTIO_ROKU_APP_ID="<roku-oauth-app-id>"
   PUTIO_ROKU_TOKEN_CACHE="<directory>"`);
   process.exit(1);
@@ -235,30 +217,12 @@ function parseAuthStatus(value: unknown): AuthStatus {
   };
 }
 
-function parseLoginResponse(value: unknown): LoginResponse {
-  const record = isRecord(value) ? value : {};
-  return {
-    access_token: optionalString(record, "access_token"),
-    error_message: optionalString(record, "error_message"),
-    message: optionalString(record, "message"),
-  };
-}
-
 function parseValidateTokenResponse(value: unknown): ValidateTokenResponse {
   const record = isRecord(value) ? value : {};
   return {
     result: optionalBoolean(record, "result"),
     token_scope: optionalNullableString(record, "token_scope"),
     user_id: typeof record.user_id === "number" ? record.user_id : undefined,
-  };
-}
-
-function parseVerifyTotpResponse(value: unknown): VerifyTotpResponse {
-  const record = isRecord(value) ? value : {};
-  return {
-    token: optionalString(record, "token"),
-    error_message: optionalString(record, "error_message"),
-    message: optionalString(record, "message"),
   };
 }
 
@@ -328,215 +292,6 @@ async function readAuthStatus(profile: string): Promise<AuthStatus> {
   return parseAuthStatus(await runJson("putio", args, profile));
 }
 
-function readEnv(name: string): string {
-  return process.env[name]?.trim() ?? "";
-}
-
-function requireEnv(name: string): string {
-  const value = readEnv(name);
-
-  if (!value) {
-    throw new Error(`Missing ${name}. Export it or set it in .env.local before auth-prepare.`);
-  }
-
-  return value;
-}
-
-function decodeBase32(value: string): Buffer {
-  const normalized = value.replace(/[\s-]/g, "").replace(/=+$/g, "").toUpperCase();
-  const bytes: number[] = [];
-  let accumulator = 0;
-  let bits = 0;
-
-  for (const character of normalized) {
-    const digit = totpAlphabet.indexOf(character);
-
-    if (digit < 0) {
-      throw new Error("Invalid PUTIO_TEST_TOTP_REFERENCE encoding");
-    }
-
-    accumulator = (accumulator << 5) | digit;
-    bits += 5;
-
-    if (bits >= 8) {
-      bytes.push((accumulator >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-
-  return Buffer.from(bytes);
-}
-
-function generateTotpCode(secret: string, now = Date.now()): string {
-  const counter = Math.floor(now / 30_000);
-  const counterBuffer = Buffer.alloc(8);
-  counterBuffer.writeUInt32BE(Math.floor(counter / 0x1_0000_0000), 0);
-  counterBuffer.writeUInt32BE(counter >>> 0, 4);
-
-  const digest = createHmac("sha1", decodeBase32(secret)).update(counterBuffer).digest();
-  const offset = digest[digest.length - 1] & 0x0f;
-  const binary =
-    ((digest[offset] & 0x7f) << 24) |
-    ((digest[offset + 1] & 0xff) << 16) |
-    ((digest[offset + 2] & 0xff) << 8) |
-    (digest[offset + 3] & 0xff);
-
-  return String(binary % 1_000_000).padStart(6, "0");
-}
-
-function readEnvTotp(): string {
-  const totp = readEnv("PUTIO_TEST_TOTP");
-  const reference = readEnv("PUTIO_TEST_TOTP_REFERENCE");
-
-  if (totp) {
-    return totp;
-  }
-
-  return reference ? generateTotpCode(reference) : "";
-}
-
-async function loginWithPassword(input: {
-  clientId: string;
-  clientSecret: string;
-  password: string;
-  username: string;
-}): Promise<string> {
-  const credentials = Buffer.from(`${input.username}:${input.password}`, "utf8").toString("base64");
-  const url = new URL(
-    `/v2/oauth2/authorizations/clients/${encodeURIComponent(input.clientId)}`,
-    apiBaseUrl(),
-  );
-  url.searchParams.set("client_name", "putio-roku harness");
-  url.searchParams.set("client_secret", input.clientSecret);
-
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Basic ${credentials}`,
-    },
-    method: "PUT",
-  });
-  const data = parseLoginResponse(await response.json().catch(() => ({})));
-
-  if (!response.ok || typeof data.access_token !== "string" || data.access_token === "") {
-    throw new Error(
-      data.error_message ?? data.message ?? `put.io login failed with HTTP ${response.status}`,
-    );
-  }
-
-  return data.access_token;
-}
-
-async function validateToken(token: string): Promise<ValidateTokenResponse> {
-  const url = new URL("/v2/oauth2/validate", apiBaseUrl());
-  url.searchParams.set("oauth_token", token);
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    return { result: false };
-  }
-
-  return parseValidateTokenResponse(await response.json().catch(() => ({ result: false })));
-}
-
-async function verifyTotpToken(twoFactorToken: string, code: string): Promise<string> {
-  const url = new URL("/v2/two_factor/verify/totp", apiBaseUrl());
-  url.searchParams.set("oauth_token", twoFactorToken);
-
-  const response = await fetch(url, {
-    body: new URLSearchParams({ code }),
-    method: "POST",
-  });
-  const data = parseVerifyTotpResponse(await response.json().catch(() => ({})));
-
-  if (!response.ok || typeof data.token !== "string" || data.token === "") {
-    throw new Error(
-      data.error_message ?? data.message ?? `TOTP verification failed with HTTP ${response.status}`,
-    );
-  }
-
-  return data.token;
-}
-
-async function resolveLoginToken(token: string): Promise<string> {
-  const validation = await validateToken(token);
-
-  if (validation.result && validation.token_scope !== "two_factor") {
-    return token;
-  }
-
-  if (validation.result && validation.token_scope === "two_factor") {
-    const otp = readEnvTotp();
-
-    if (!otp) {
-      throw new Error("Missing PUTIO_TEST_TOTP or PUTIO_TEST_TOTP_REFERENCE for two-factor login");
-    }
-
-    const verifiedToken = await verifyTotpToken(token, otp);
-    const verifiedValidation = await validateToken(verifiedToken);
-
-    if (verifiedValidation.result && verifiedValidation.token_scope !== "two_factor") {
-      return verifiedToken;
-    }
-  }
-
-  throw new Error("put.io login did not produce a usable default-scope token");
-}
-
-async function materializeToken(): Promise<string> {
-  const username = requireEnv("PUTIO_TEST_USERNAME");
-  const email = readEnv("PUTIO_TEST_EMAIL");
-  const password = requireEnv("PUTIO_TEST_PASSWORD");
-  const otp = readEnvTotp();
-  const clientId = requireEnv("PUTIO_CLIENT_ID_FIRST_PARTY");
-  const clientSecret = requireEnv("PUTIO_CLIENT_SECRET_FIRST_PARTY");
-  const usernames = [...new Set([username, email].filter((value) => value !== ""))];
-  const passwords = [
-    ...new Set([password, otp === "" ? "" : `${password}${otp}`].filter((value) => value !== "")),
-  ];
-  let lastError: unknown;
-
-  for (const candidateUsername of usernames) {
-    for (const candidatePassword of passwords) {
-      try {
-        const token = await loginWithPassword({
-          clientId,
-          clientSecret,
-          password: candidatePassword,
-          username: candidateUsername,
-        });
-
-        return await resolveLoginToken(token);
-      } catch (error) {
-        lastError = error;
-      }
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error("put.io login failed");
-}
-
-async function writeConfig(profile: string, token: string): Promise<string> {
-  const configPath = configPathForProfile(profile);
-  const config: PutioConfig = {
-    api_base_url: apiBaseUrl(),
-    auth_token: token,
-    default_profile: profile,
-    profiles: {
-      [profile]: {
-        api_base_url: apiBaseUrl(),
-        auth_token: token,
-      },
-    },
-  };
-
-  await mkdir(dirname(configPath), { recursive: true });
-  await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
-  await chmod(configPath, 0o600);
-
-  return configPath;
-}
-
 async function readPreparedToken(profile: string): Promise<string> {
   const envToken = process.env.PUTIO_CLI_TOKEN?.trim();
 
@@ -544,16 +299,15 @@ async function readPreparedToken(profile: string): Promise<string> {
     return envToken;
   }
 
-  const config = parsePutioConfig(
-    parseJsonText(
-      await readFile(configPathForProfile(profile), "utf8"),
-      configPathForProfile(profile),
-    ),
-  );
-  const token = config.profiles?.[profile]?.auth_token ?? config.auth_token;
+  const path = configPathForProfile(profile);
+  const contents = await readFile(path, "utf8").catch((error: unknown) => {
+    throw new Error("Supply PUTIO_CLI_TOKEN or a configured test profile.", { cause: error });
+  });
+  const config = parsePutioConfig(parseJsonText(contents, path));
+  const token = config.profiles ? config.profiles[profile]?.auth_token : config.auth_token;
 
   if (!token) {
-    throw new Error(`No put.io token is configured for ${profile}. Run auth-prepare first.`);
+    throw new Error(`Supply PUTIO_CLI_TOKEN or a token for the selected test profile ${profile}.`);
   }
 
   return token;
@@ -615,8 +369,12 @@ async function validateTokenStrict(token: string): Promise<ValidateTokenResponse
 
 async function preparedUserId(profile: string): Promise<number> {
   const validation = await validateTokenStrict(await readPreparedToken(profile));
-  if (validation.result !== true || validation.user_id === undefined) {
-    throw new Error(`put.io CLI token for ${profile} is not valid. Run auth-prepare first.`);
+  if (
+    validation.result !== true ||
+    validation.token_scope === "two_factor" ||
+    validation.user_id === undefined
+  ) {
+    throw new Error(`Supply a fully authorized test token for ${profile}.`);
   }
   return validation.user_id;
 }
@@ -729,7 +487,7 @@ async function filesFixture(profile: string): Promise<void> {
 async function authStatus(profile: string): Promise<void> {
   const status = await readAuthStatus(profile);
   const token = await readPreparedToken(profile).catch(() => undefined);
-  const validation = token === undefined ? { result: false } : await validateToken(token);
+  const validation = token === undefined ? { result: false } : await validateTokenStrict(token);
 
   console.log(
     JSON.stringify(
@@ -750,74 +508,8 @@ async function authStatus(profile: string): Promise<void> {
 }
 
 async function authPrepare(profile: string): Promise<void> {
-  const before = await readAuthStatus(profile);
-
-  if (before.authenticated) {
-    const existingToken = await readPreparedToken(profile).catch(() => undefined);
-    const existingValidation =
-      existingToken === undefined ? { result: false } : await validateToken(existingToken);
-
-    if (existingValidation.result && existingValidation.token_scope !== "two_factor") {
-      console.log(
-        JSON.stringify(
-          {
-            status: "ok",
-            authenticated: true,
-            configPath: configPathForProfile(profile),
-            message: "put.io CLI auth is already prepared",
-            profile,
-          },
-          null,
-          2,
-        ),
-      );
-      return;
-    }
-
-    if (existingToken !== undefined && existingValidation.token_scope === "two_factor") {
-      const token = await resolveLoginToken(existingToken);
-      const configPath = await writeConfig(profile, token);
-
-      console.log(
-        JSON.stringify(
-          {
-            status: "ok",
-            authenticated: true,
-            configPath,
-            message: "put.io CLI auth prepared",
-            profile,
-          },
-          null,
-          2,
-        ),
-      );
-      return;
-    }
-  }
-
-  const token = await materializeToken();
-  const configPath = await writeConfig(profile, token);
-  const after = await readAuthStatus(profile);
-
-  if (!after.authenticated) {
-    throw new Error(
-      `put.io CLI auth setup wrote ${configPath}, but status is still unauthenticated`,
-    );
-  }
-
-  console.log(
-    JSON.stringify(
-      {
-        status: "ok",
-        authenticated: true,
-        configPath,
-        message: "put.io CLI auth prepared",
-        profile,
-      },
-      null,
-      2,
-    ),
-  );
+  await preparedUserId(profile);
+  console.log(JSON.stringify({ status: "ok", authenticated: true, profile }));
 }
 
 async function main(): Promise<void> {
