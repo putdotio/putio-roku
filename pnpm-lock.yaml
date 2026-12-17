@@ -213,8 +213,8 @@ importers:
         specifier: 0.47.6
         version: 0.47.6(supports-color@7.2.0)
       '@rokucommunity/bslint':
-        specifier: 0.8.49
-        version: 0.8.49(brighterscript@0.73.9)
+        specifier: 0.8.50
+        version: 0.8.50(brighterscript@0.73.10)
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.12
@@ -222,11 +222,11 @@ importers:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0))(effect@4.2.0)(vite@8.4.0(@types/node@26.6.12)(yaml@2.9.1))(ws@8.23.1)
       brighterscript:
-        specifier: 0.73.9
-        version: 0.73.9
+        specifier: 0.73.10
+        version: 0.73.10
       brighterscript-formatter:
-        specifier: 1.8.5
-        version: 1.8.5
+        specifier: 1.8.6
+        version: 1.8.6
       effect:
         specifier: 4.2.0
         version: 4.2.0
@@ -644,8 +644,8 @@ packages:
   '@rokucommunity/bslib@0.1.1':
     resolution: {integrity: sha512-2ox6EUL+UTtccTbD4dbVjZK3QHa0PHCqpoKMF8lZz9ayzzEP3iVPF8KZR6hOi6bxsIcbGXVjqmtCVkpC4P9SrA==}
 
-  '@rokucommunity/bslint@0.8.49':
-    resolution: {integrity: sha512-/Zt4lHTeFyatnlYwtFgE345I/tGNoXZ/QpYdjypq6jNVchGffu0RphquZN5gw3nj0JUqyRKfkRztKzTJPbxwSQ==}
+  '@rokucommunity/bslint@0.8.50':
+    resolution: {integrity: sha512-gzYYirKw8Ek51ImpfS1QEQZgcU6K9Vv8czdMhpaTU01KSLwair57bw7bCTjG907nSOCpaI7uG3SjlYKComQ7SQ==}
     hasBin: true
     peerDependencies:
       brighterscript: '>= 0.59.0 < 1'
@@ -1092,12 +1092,12 @@ packages:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
 
-  brighterscript-formatter@1.8.5:
-    resolution: {integrity: sha512-Bh66UjsBzw8MyV25jgQUDbRWjD15a+Xmmjec6gk+Ut1ezUKTwHDgV+dblnxQ/lobuvsCde8Z6QTUy715PLYq6A==}
+  brighterscript-formatter@1.8.6:
+    resolution: {integrity: sha512-H8acigyYEaLxjjz4+PVGVcwMrTXqWLOkihpuSGtpKKf/0zWFmBVLIFadYBdKXguu+QkqM9VpffVzecSvUfLPNw==}
     hasBin: true
 
-  brighterscript@0.73.9:
-    resolution: {integrity: sha512-ZNL1XhYB6nXSllxqSSZi37RG6pwKk9eU1vaGv22svZD+NmKfALLrWdWc+vr4N3SAe683swhU3XrtmwcVk6NkDA==}
+  brighterscript@0.73.10:
+    resolution: {integrity: sha512-lYfPgNpGisIgsboeNai/J9SX97356V+3tiqex6xue5ubkpOnI7iLerSFWLWXiWfhlJI1QxKRaJh8Edk1oBnmEg==}
     hasBin: true
 
   buffer@5.7.1:
@@ -2433,9 +2433,9 @@ snapshots:
 
   '@rokucommunity/bslib@0.1.1': {}
 
-  '@rokucommunity/bslint@0.8.49(brighterscript@0.73.9)':
+  '@rokucommunity/bslint@0.8.50(brighterscript@0.73.10)':
     dependencies:
-      brighterscript: 0.73.9
+      brighterscript: 0.73.10
       fs-extra: 10.1.0
       jsonc-parser: 2.3.1
       minimatch: 3.1.5
@@ -2708,16 +2708,16 @@ snapshots:
     dependencies:
       fill-range: 7.1.1
 
-  brighterscript-formatter@1.8.5:
+  brighterscript-formatter@1.8.6:
     dependencies:
-      brighterscript: 0.73.9
+      brighterscript: 0.73.10
       fast-glob: 3.3.3
       fs-extra: 10.1.0
       jsonc-parser: 3.3.1
       source-map: 0.7.4
       yargs: 17.7.3
 
-  brighterscript@0.73.9:
+  brighterscript@0.73.10:
     dependencies:
       '@rokucommunity/bslib': 0.1.1
       '@rokucommunity/logger': 0.4.2
