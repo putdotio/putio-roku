@@ -23,6 +23,9 @@ function createPlaybackFailureEvent(input as object) as object
     rescueTo = "none"
     engineErrorCode = errorCode
     sourceRequestStatus = input.httpStatus
+    if sourceRequestStatus = invalid
+        sourceRequestStatus = "unknown"
+    end if
     summary = failureMode
     if outcome = "rescued"
         rescueReason = sentryTagValue(input.rescueReason)
@@ -46,7 +49,7 @@ function createPlaybackFailureEvent(input as object) as object
     videoStream = invalid
     audioStream = invalid
     absentStream = "unknown"
-    if mediaInfo <> invalid and type(mediaInfo.streams) = "roArray"
+    if mediaInfo <> invalid and type(mediaInfo.streams) = "roArray" and mediaInfo.streams.count() > 0
         videoStream = getDirectPlayVideoStream(mediaInfo.streams)
         audioStream = getDirectPlayAudioStream(mediaInfo.streams)
         absentStream = "none"
