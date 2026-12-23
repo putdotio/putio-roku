@@ -48,8 +48,9 @@ Install this checkout as put.io Dev, already signed in to the test account:
 pnpm roku harness-install
 ```
 
-The first run on a host spends one device code and caches the app token in
-`~/.cache/putio-roku`; later installs and `pnpm roku live-test-flow-smoke` or
+This needs `age` and the identity that unlocks fnox (`~/.config/fnox/age.txt`).
+The first run on a host spends one device code and caches the app token,
+encrypted, in `~/.cache/putio-roku`; later installs and `pnpm roku live-test-flow-smoke` or
 `pnpm roku live-test-flow-full` reuse it. put.io limits device codes per IP. Signing out
 in the app keeps the cached token valid.
 
