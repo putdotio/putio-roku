@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
+import { assertTokenCacheReady, readCachedToken, writeCachedToken } from "./token-cache.ts";
 
 const execFile = promisify(execFileCallback);
 
@@ -65,7 +66,8 @@ environment:
   PUTIO_CLI_CONFIG_PATH=".putio-cli/<profile-name>.json"
   PUTIO_CLI_TOKEN="<provisioned test token, overrides the profile>"
   PUTIO_ROKU_APP_ID="<roku-oauth-app-id>"
-  PUTIO_ROKU_TOKEN_CACHE="<directory>"`);
+  PUTIO_ROKU_TOKEN_CACHE="<directory>"
+  FNOX_AGE_KEY_FILE="<age identity, default ~/.config/fnox/age.txt>"`);
   process.exit(1);
 }
 
@@ -348,7 +350,7 @@ function appTokenCachePath(userId: number): string {
   const root =
     process.env.PUTIO_ROKU_TOKEN_CACHE?.trim() ||
     join(process.env.XDG_CACHE_HOME?.trim() || join(homedir(), ".cache"), "putio-roku");
-  return join(root, `${userId}-${rokuAppId()}.token`);
+  return join(root, `${userId}-${rokuAppId()}.token.age`);
 }
 
 // Throws on 429, 5xx or a network failure so a transient outage never discards a good token.
@@ -380,10 +382,8 @@ async function preparedUserId(profile: string): Promise<number> {
 }
 
 async function readCachedAppToken(path: string, userId: number): Promise<string | undefined> {
-  const token = await readFile(path, "utf8")
-    .then((text) => text.trim())
-    .catch(() => "");
-  if (token === "") {
+  const token = readCachedToken(path);
+  if (token === undefined) {
     return undefined;
   }
 
@@ -436,15 +436,13 @@ async function requestAppToken(profile: string): Promise<string> {
 }
 
 async function appToken(profile: string): Promise<void> {
+  assertTokenCacheReady();
   const userId = await preparedUserId(profile);
   const path = appTokenCachePath(userId);
   let source = "cache";
 
   if ((await readCachedAppToken(path, userId)) === undefined) {
-    const token = await requestAppToken(profile);
-    await mkdir(dirname(path), { mode: 0o700, recursive: true });
-    await writeFile(path, `${token}\n`, { mode: 0o600 });
-    await chmod(path, 0o600);
+    writeCachedToken(path, await requestAppToken(profile));
     source = "device-code";
   }
 

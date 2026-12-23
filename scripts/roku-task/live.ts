@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { launchApp as rokitLaunchApp } from "@putdotio/rokit";
@@ -13,6 +13,7 @@ import {
 } from "./device.ts";
 import {
   appEcpId,
+  appZipFile,
   debugArtifactDir,
   envOr,
   liveDebugEnv,
@@ -28,6 +29,7 @@ import {
   runCapture,
   runPnpm,
   runRokuLive,
+  selectedVariantConfig,
   sideloadSecretEnv,
   sleep,
   splitWords,
@@ -281,7 +283,13 @@ export async function harnessInstall(): Promise<void> {
   console.log(`harness app token: ${source === "cache" ? "cached" : "new device code"}`);
   await withEnv(
     { PUTIO_ROKU_HARNESS_TOKEN_FILE: tokenFile, ROKU_VARIANT: "development" },
-    reinstall,
+    async () => {
+      try {
+        await reinstall();
+      } finally {
+        rmSync(appZipFile(selectedVariantConfig()), { force: true });
+      }
+    },
   );
   await withEnv({ ROKU_APP_ECP_ID: "dev" }, launch);
 }

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { generateRokuAssets } from "../generate-roku-assets.ts";
@@ -6,6 +6,7 @@ import { generateRokuDesign } from "../generate-roku-design.ts";
 import { generateRokuIcons } from "../generate-roku-icons.ts";
 import { packageRokuApp } from "../package-roku.ts";
 import { checkBrandFonts, syncBrandFonts } from "../sync-brand-fonts.ts";
+import { readCachedToken } from "../token-cache.ts";
 import {
   appZipFile,
   artifactName,
@@ -23,7 +24,14 @@ import {
 
 function readHarnessToken(): string | undefined {
   const path = process.env.PUTIO_ROKU_HARNESS_TOKEN_FILE?.trim();
-  return path ? readFileSync(path, "utf8") : undefined;
+  if (!path) {
+    return undefined;
+  }
+  const token = readCachedToken(path);
+  if (token === undefined) {
+    throw new Error(`no cached token at ${path}; run pnpm roku harness-install`);
+  }
+  return token;
 }
 
 export async function packageRoku(config: VariantConfig): Promise<void> {
