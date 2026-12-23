@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { accessSync, constants, existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import process from "node:process";
@@ -23,9 +23,12 @@ export function assertTokenCacheReady(): void {
   }
   const identity = ageIdentity();
   try {
-    accessSync(identity, constants.R_OK);
+    age(["-e", "-i", identity], "");
   } catch (cause) {
-    throw new Error(`no age identity at ${identity}; create one with age-keygen -o`, { cause });
+    throw new Error(
+      `no usable age identity at ${identity}; restore the one that unlocks fnox, or create it with age-keygen -o ${identity}`,
+      { cause },
+    );
   }
 }
 

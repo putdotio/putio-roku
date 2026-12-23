@@ -109,10 +109,11 @@ it("stops before a device code when the cache cannot be decrypted", async () => 
   expect(new Set(requests)).toEqual(new Set(["GET /v2/oauth2/validate"]));
 });
 
-it("stops before any request without an age identity", async () => {
-  const { ok, output, requests } = await appToken({ FNOX_AGE_KEY_FILE: join(root, "missing.txt") });
+it.each(["missing.txt", "empty.txt"])("stops before any request with %s", async (identity) => {
+  await writeFile(join(root, "empty.txt"), "");
+  const { ok, output, requests } = await appToken({ FNOX_AGE_KEY_FILE: join(root, identity) });
 
   expect(ok).toBe(false);
-  expect(output).toContain("no age identity");
+  expect(output).toContain("no usable age identity");
   expect(requests).toEqual([]);
 });
