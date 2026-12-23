@@ -28,7 +28,7 @@
     "brighterscript": "0.73.10",
     "brighterscript-formatter": "1.8.6",
     "effect": "4.2.1",
-    "oxfmt": "0.83.0",
+    "oxfmt": "0.84.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
