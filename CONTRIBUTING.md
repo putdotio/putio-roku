@@ -76,5 +76,3 @@ Source conventions and hazards: [AGENTS.md](./AGENTS.md).
 ## Pull Requests
 
 Upload proof screenshots or recordings with `gh pr create --attach ./file.png` or `gh pr comment <n> --attach ./file.mp4`; never commit them.
-
-Merges to `main` release through [Release](./.github/workflows/release.yml); see [Delivery](./AGENTS.md#delivery).
