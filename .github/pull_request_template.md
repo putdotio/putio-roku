@@ -1,13 +1,13 @@
 ## Summary
 
-<!-- One sentence on the outcome, then one visual aid: a device screenshot or
-short recording for UI (`gh pr create --attach ./file.png` or
-`gh pr comment <n> --attach ./file.png`, never committed), a Mermaid diagram
-for a flow, a table for numbers, or a short code sample. Add one-line bullets
-only for risks the aid doesn't show. -->
+<!-- Describe the outcome and risks. Include a reviewed capture for layout
+or interaction changes. Wording alone needs no visual. Keep media out of git. -->
 
 ## Verification
 
-<!-- `pnpm verify`, plus the device proof the change needs (see AGENTS.md). -->
+- [ ] `pnpm verify` passed
+
+<!-- See CONTRIBUTING.md#checks. Report the affected Roku flow for behavior
+changes. Wording alone needs no sideload or device capture. -->
 
 ## Notes
