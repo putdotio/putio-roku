@@ -19,7 +19,7 @@
     "@effect/platform-node": "4.2.2",
     "@phosphor-icons/core": "2.1.1",
     "@putdotio/design": "^5.0.0",
-    "@putdotio/rokit": "2.6.0",
+    "@putdotio/rokit": "2.6.2",
     "@resvg/resvg-js": "^2.6.2",
     "@rokucommunity/brs": "0.47.6",
     "@rokucommunity/bslint": "0.8.50",
@@ -28,7 +28,7 @@
     "brighterscript": "0.73.10",
     "brighterscript-formatter": "1.8.6",
     "effect": "4.2.2",
-    "oxfmt": "0.84.0",
+    "oxfmt": "0.85.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
