@@ -265,6 +265,7 @@ sub onVisibleChange()
         m.startWatchdog.control = "stop"
         cancelRefetchFile()
         cancelDownloadToken()
+        m.reresolveFailureEvent = invalid
         m.trackMenu.visible = false
     end if
 end sub
@@ -332,8 +333,7 @@ end sub
 sub onDownloadToken(token)
     plan = authorizePlaybackPlan(m.playbackFile, m.plan, m.global.apiURL, token)
     if plan.action <> "play"
-        updateBufferingOverlay(false)
-        showPlaybackFailureDialog("connection_lost", false)
+        failPlaybackRefresh("connection_lost")
         return
     end if
     ' Keep the unsigned plan for Retry, even after a successful load.
@@ -341,6 +341,7 @@ sub onDownloadToken(token)
 end sub
 
 sub playResolvedSource(plan as object, startFrom)
+    m.reresolveFailureEvent = invalid
     m.usesManifestSubtitles = plan.streamFormat = "hls"
     syncSubtitleTracks()
     m.playStartPosition = startFrom
@@ -1687,17 +1688,21 @@ sub onRefetchFileResponse(obj)
         plan = resolveSameSourcePlaybackPlan(m.playbackFile, m.plan)
     end if
 
-    failureEvent = m.reresolveFailureEvent
-    m.reresolveFailureEvent = invalid
     if canLoadPlaybackPlan(plan)
         loadPlaybackPlan(plan, m.retryPosition)
     else
-        if failureEvent <> invalid and m.errorDialogShown = false
-            sentryCaptureEvent(failureEvent)
-        end if
-        updateBufferingOverlay(false)
-        showPlaybackFailureDialog(plan.reason, false)
+        failPlaybackRefresh(plan.reason)
     end if
+end sub
+
+sub failPlaybackRefresh(reason as string)
+    failureEvent = m.reresolveFailureEvent
+    m.reresolveFailureEvent = invalid
+    if failureEvent <> invalid and m.errorDialogShown = false
+        sentryCaptureEvent(failureEvent)
+    end if
+    updateBufferingOverlay(false)
+    showPlaybackFailureDialog(reason, false)
 end sub
 
 sub openVideoScreen(params as object)
