@@ -117,8 +117,6 @@ end function
 
 sub resolvePlayback(originalFailed as boolean, failureReason as dynamic)
     m.plan = resolvePlaybackPlan(m.file, m.method, {
-        apiUrl: m.global.apiURL,
-        downloadToken: m.global.user.download_token,
         probe: createRokuDecoderProbe(),
         originalFailed: originalFailed,
         failureReason: failureReason

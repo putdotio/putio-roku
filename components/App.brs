@@ -437,7 +437,7 @@ end sub
 sub getUserInfo()
     m.httpTask = createObject("roSGNode", "HttpTask")
     m.httpTask.observeField("response", "onUserInfoResponse")
-    m.httpTask.url = "/account/info?download_token=1"
+    m.httpTask.url = "/account/info"
     m.httpTask.control = "RUN"
 end sub
 
