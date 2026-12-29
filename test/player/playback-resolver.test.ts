@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { runBrsCases } from "./brs-cases.ts";
 
 type Plan = {
-  action: "play" | "convert" | "unplayable";
+  action: "play" | "convert" | "unplayable" | "authorize";
   source: "hls" | "original" | "converted" | null;
   url: string | null;
   streamFormat: string | null;
@@ -53,7 +53,21 @@ const unplayable = (reason: string, deviceCheck: Plan["deviceCheck"] = "skipped"
   deviceCheck,
 });
 
-const cases: Record<string, { file: unknown; method?: string; sameSourceAs?: Plan; ctx: unknown; expected: Plan }> = {
+const cases: Record<string, { file: unknown; method?: string; sameSourceAs?: Plan; ctx: unknown; beforePlay?: boolean; expected: Plan }> = {
+  hls_waits_for_play_even_with_cached_token: {
+    file: video({ need_convert: false }),
+    method: "hls",
+    ctx: ctx(),
+    beforePlay: true,
+    expected: { action: "authorize", source: "hls", url: null, streamFormat: "hls", reason: null, deviceCheck: "skipped" },
+  },
+  hls_recovery_discards_the_previous_url: {
+    file: video({ need_convert: false }),
+    sameSourceAs: play("hls", hlsUrl, "hls"),
+    ctx: ctx(),
+    beforePlay: true,
+    expected: { action: "authorize", source: "hls", url: null, streamFormat: "hls", reason: null, deviceCheck: "skipped" },
+  },
   audio_standard: {
     file: { id: 7, file_type: "AUDIO", stream_url: streamUrl },
     method: "hls",

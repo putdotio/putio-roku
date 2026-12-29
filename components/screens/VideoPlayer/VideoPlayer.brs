@@ -264,6 +264,7 @@ sub onVisibleChange()
         m.trackMenuSelectionGuard.control = "stop"
         m.startWatchdog.control = "stop"
         cancelRefetchFile()
+        cancelDownloadToken()
         m.trackMenu.visible = false
     end if
 end sub
@@ -290,7 +291,7 @@ sub setupPlayer()
         startFrom = 0
     end if
 
-    if m.plan = invalid or m.plan.action <> "play" or isNonEmptyString(m.plan.url) = false
+    if not canLoadPlaybackPlan(m.plan)
         reason = "not_ready"
         if m.plan <> invalid and isNonEmptyString(m.plan.reason)
             reason = m.plan.reason
@@ -309,12 +310,37 @@ sub setupPlayer()
     loadPlaybackPlan(m.plan, startFrom)
 end sub
 
+function canLoadPlaybackPlan(plan) as boolean
+    return plan <> invalid and (plan.action = "authorize" or (plan.action = "play" and isNonEmptyString(plan.url)))
+end function
+
 sub loadPlaybackPlan(plan as object, startFrom)
     if startFrom = invalid
         startFrom = 0
     end if
 
     m.plan = plan
+    if plan.action = "authorize"
+        m.retryPosition = startFrom
+        updateBufferingOverlay(true)
+        requestDownloadToken()
+        return
+    end if
+    playResolvedSource(plan, startFrom)
+end sub
+
+sub onDownloadToken(token)
+    plan = authorizePlaybackPlan(m.playbackFile, m.plan, m.global.apiURL, token)
+    if plan.action <> "play"
+        updateBufferingOverlay(false)
+        showPlaybackFailureDialog("connection_lost", false)
+        return
+    end if
+    ' Keep the unsigned plan for Retry, even after a successful load.
+    playResolvedSource(plan, m.retryPosition)
+end sub
+
+sub playResolvedSource(plan as object, startFrom)
     m.usesManifestSubtitles = plan.streamFormat = "hls"
     syncSubtitleTracks()
     m.playStartPosition = startFrom
@@ -348,8 +374,6 @@ end sub
 
 function createPlaybackResolveContext(originalFailed as boolean, failureReason as dynamic) as object
     return {
-        apiUrl: m.global.apiURL,
-        downloadToken: m.global.user.download_token,
         probe: createRokuDecoderProbe(),
         originalFailed: originalFailed,
         failureReason: failureReason
@@ -1590,7 +1614,7 @@ sub rescuePlayback(reason as string, engineError as object)
     end if
     sentryCaptureEvent(createPlaybackFailureEvent(createPlaybackFailureInput(engineError, outcome)))
 
-    if plan.action = "play"
+    if canLoadPlaybackPlan(plan)
         resetSourceTracks()
         loadPlaybackPlan(plan, m.playStartPosition)
     else if plan.action = "convert"
@@ -1660,12 +1684,12 @@ sub onRefetchFileResponse(obj)
     plan = createUnplayablePlan("link_expired")
     if data <> invalid and data.parent <> invalid
         m.playbackFile = data.parent
-        plan = resolveSameSourcePlaybackPlan(m.playbackFile, m.plan, createPlaybackResolveContext(false, invalid))
+        plan = resolveSameSourcePlaybackPlan(m.playbackFile, m.plan)
     end if
 
     failureEvent = m.reresolveFailureEvent
     m.reresolveFailureEvent = invalid
-    if plan.action = "play"
+    if canLoadPlaybackPlan(plan)
         loadPlaybackPlan(plan, m.retryPosition)
     else
         if failureEvent <> invalid and m.errorDialogShown = false
@@ -1817,7 +1841,7 @@ sub retryPlayback()
         m.hasPlaybackError = false
         m.errorDialogShown = false
         reresolvePlayback(m.retryPosition)
-    else if m.plan <> invalid and m.plan.action = "play"
+    else if canLoadPlaybackPlan(m.plan)
         loadPlaybackPlan(m.plan, m.retryPosition)
     else
         openVideoScreen({ methodOverride: m.method, startFrom: m.retryPosition })
@@ -1874,6 +1898,7 @@ sub requestPositionWrite(write as object)
 end sub
 
 sub onGoBack()
+    cancelDownloadToken()
     endPlaybackSession(false)
     m.startWatchdog.control = "stop"
     m.video.control = "stop"
@@ -1905,7 +1930,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         end if
 
-        if m.hasPlaybackError or m.refetchFileTask <> invalid
+        if m.hasPlaybackError or m.refetchFileTask <> invalid or m.downloadTokenTask <> invalid
             return true
         end if
 

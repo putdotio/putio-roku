@@ -57,7 +57,7 @@ sub onVisibleChange()
         m.audio.observeField("position", "onPositionChange")
         m.audio.observeField("duration", "onDurationChange")
 
-        setupPlayer()
+        requestDownloadToken()
 
         m.focusIndex = 0
         m.playButton.setFocus(true)
@@ -65,7 +65,9 @@ sub onVisibleChange()
 
         m.loading.visible = "true"
     else
+        cancelDownloadToken()
         m.audio.control = "stop"
+        m.audio.content = invalid
         m.audio.unobserveField("state")
         m.audio.unobserveField("position")
         m.audio.unobserveField("duration")
@@ -74,10 +76,15 @@ sub onVisibleChange()
     end if
 end sub
 
-sub setupPlayer()
+sub onDownloadToken(token)
+    if token = invalid
+        m.loading.visible = false
+        showAudioErrorDialog()
+        return
+    end if
     audioContent = createObject("RoSGNode", "ContentNode")
 
-    audioContent.url = (m.global.apiURL + "/files/" + m.top.params.fileId.toStr() + "/stream.mp3?oauth_token=" + m.global.user.download_token.toStr() + "")
+    audioContent.url = m.global.apiURL + "/files/" + m.top.params.fileId.toStr() + "/stream.mp3?oauth_token=" + token
 
     audioContent.title = m.top.params.fileName
 
@@ -208,6 +215,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
         if normalizedKey = "back"
             m.top.navigateBack = true
+        else if m.downloadTokenTask <> invalid
+            return true
         else if normalizedKey = "play"
             playOrPause()
         else if normalizedKey = "rewind"

@@ -40,6 +40,8 @@ function request()
         if m.http.AsyncGetToString() then
             msg = wait(requestTimeoutMs, port)
             onResponse(msg)
+        else
+            onResponse(invalid)
         end if
     end if
 

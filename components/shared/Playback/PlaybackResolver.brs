@@ -4,30 +4,28 @@ function resolvePlaybackPlan(file as object, method as dynamic, ctx as object) a
     end if
 
     if file.file_type = "AUDIO"
-        return resolveAudioPlaybackPlan(file, ctx)
+        return createPlaybackPlan("authorize", "original", invalid, invalid, invalid)
     end if
 
     if normalizePlaybackMethod(method) = "file"
         return resolveDirectPlayPlan(file, ctx)
     end if
 
-    return resolveStandardPlaybackPlan(file, ctx)
+    return resolveStandardPlaybackPlan(file)
 end function
 
-function resolveSameSourcePlaybackPlan(file as object, plan as object, ctx as object) as object
-    if file = invalid or plan = invalid or ctx = invalid
+function resolveSameSourcePlaybackPlan(file as object, plan as object) as object
+    if file = invalid or plan = invalid
         return createUnplayablePlan("link_expired")
     end if
 
     if file.file_type = "AUDIO"
-        return resolveAudioPlaybackPlan(file, ctx)
+        return createPlaybackPlan("authorize", "original", invalid, invalid, invalid)
     end if
 
     url = invalid
     if plan.source = "hls"
-        if hasPlaybackApiAccess(file, ctx)
-            url = getHlsManifestUrl(file, ctx.apiUrl, ctx.downloadToken)
-        end if
+        return createPlaybackPlan("authorize", "hls", invalid, "hls", plan.reason)
     else if plan.source = "original"
         url = file.stream_url
     else if plan.source = "converted" and file.is_mp4_available = true
@@ -46,25 +44,24 @@ function resolveSameSourcePlaybackPlan(file as object, plan as object, ctx as ob
     return sameSource
 end function
 
-function resolveAudioPlaybackPlan(file as object, ctx as object) as object
-    if hasPlaybackApiAccess(file, ctx) = false
+function authorizePlaybackPlan(file as object, plan as object, apiUrl, token) as object
+    if file.id = invalid or not isNonEmptyString(apiUrl) or not isNonEmptyString(token)
         return createUnplayablePlan("not_ready")
     end if
-
-    url = trimTrailingSlash(ctx.apiUrl.toStr()) + "/files/" + file.id.toStr() + "/stream.mp3?oauth_token=" + ctx.downloadToken.toStr()
-    return createPlaybackPlan("play", "original", url, invalid, invalid)
+    if file.file_type = "AUDIO"
+        url = trimTrailingSlash(apiUrl) + "/files/" + file.id.toStr() + "/stream.mp3?oauth_token=" + token
+    else
+        url = getHlsManifestUrl(file, apiUrl, token)
+    end if
+    return createPlaybackPlan("play", plan.source, url, plan.streamFormat, plan.reason)
 end function
 
-function resolveStandardPlaybackPlan(file as object, ctx as object) as object
+function resolveStandardPlaybackPlan(file as object) as object
     if file.need_convert <> false and file.is_mp4_available <> true
         return createPlaybackPlan("convert", "hls", invalid, invalid, invalid)
     end if
 
-    if hasPlaybackApiAccess(file, ctx) = false
-        return createUnplayablePlan("not_ready")
-    end if
-
-    return createPlaybackPlan("play", "hls", getHlsManifestUrl(file, ctx.apiUrl, ctx.downloadToken), "hls", invalid)
+    return createPlaybackPlan("authorize", "hls", invalid, "hls", invalid)
 end function
 
 function resolveDirectPlayPlan(file as object, ctx as object) as object
@@ -102,10 +99,6 @@ function resolveDirectPlayFallbackPlan(file as object, reason as string, deviceC
 
     plan["deviceCheck"] = deviceCheck
     return plan
-end function
-
-function hasPlaybackApiAccess(file as object, ctx as object) as boolean
-    return file.id <> invalid and isNonEmptyString(ctx.apiUrl) and isNonEmptyString(ctx.downloadToken)
 end function
 
 function trimTrailingSlash(url as string) as string

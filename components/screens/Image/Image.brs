@@ -14,11 +14,21 @@ sub onVisibleChange()
         layoutImage()
         m.image.visible = "false"
         m.loading.visible = "true"
-        m.image.uri = (m.global.apiURL + "/files/" + m.top.params.fileId.toStr() + "/download?oauth_token=" + m.global.user.download_token.toStr() + "")
+        requestDownloadToken()
         m.screenHeader.title = m.top.params.fileName
     else
+        cancelDownloadToken()
         m.image.uri = ""
     end if
+end sub
+
+sub onDownloadToken(token)
+    if token = invalid
+        m.loading.visible = false
+        showImageErrorDialog()
+        return
+    end if
+    m.image.uri = m.global.apiURL + "/files/" + m.top.params.fileId.toStr() + "/download?oauth_token=" + token
 end sub
 
 sub onImageLoad()
