@@ -756,7 +756,7 @@ function readDeepLinkValue(args, key)
 end function
 
 function isAuthenticated()
-    return m.global.user <> invalid and m.global.user.id <> invalid
+    return m.global.user <> invalid and m.global.user.user_id <> invalid
 end function
 
 sub routePendingDeepLink()
