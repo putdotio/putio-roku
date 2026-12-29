@@ -64,6 +64,16 @@ Run before opening or updating a pull request:
 pnpm verify
 ```
 
+For docs or copy-only changes, `pnpm verify` is enough. Check the edited
+strings and placeholders. No device, screenshot or sideload is needed for
+wording alone. For behavior changes, exercise the affected path on Roku,
+including seek and resume when playback changes. Check the
+[sideload precautions](./AGENTS.md#ways-to-hurt-yourself) first.
+
+- Modal or component UI: an isolated Lab story whenever it can show the change. `STORY=<story-id> pnpm roku lab-screenshot` installs the story and captures it; `STORY=<story-id> pnpm roku lab-install` installs it without taking a screenshot
+- Auth, files, history, dialogs, settings or get-new-code: `pnpm roku live-test-flow-smoke`; broad routing, player or image refactors: `pnpm roku live-test-flow-full`
+- Fast unit and contract suite (BrightScript playback/account/Sentry/update logic, Alchemy headers/state, live-test helpers): `pnpm roku test-live` (`vitest run`); for TypeScript-only tooling edits, iterate with `pnpm exec vitest run --since-last-run` (`.brs` changes are read via `fs` and require a full `vitest run`)
+
 Fix formatting failures with `pnpm exec oxfmt "**/*.md" "scripts/**/*.ts"` (Markdown and scripts) or `pnpm exec bsfmt "source/**/*.{brs,bs}" "components/**/*.{brs,bs}"` (BrightScript).
 
 Build the production release ZIP at `dist/apps/putio-roku-v2.zip`:
