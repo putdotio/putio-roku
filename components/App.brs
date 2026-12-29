@@ -689,7 +689,7 @@ end sub
 sub onDeepLink(obj)
     queueDeepLink(obj.getData())
 
-    if isAuthenticated() and m.pendingDeepLink <> invalid
+    if m.pendingDeepLink <> invalid and canRouteDeepLink()
         routePendingDeepLink()
     end if
 end sub
@@ -755,8 +755,16 @@ function readDeepLinkValue(args, key)
     return invalid
 end function
 
-function isAuthenticated()
-    return m.global.user <> invalid and m.global.user.id <> invalid
+function canRouteDeepLink() as boolean
+    if m.global.user = invalid or m.global.user.user_id = invalid
+        return false
+    end if
+    if m.activeRouteEntry = invalid or m.activeRouteEntry.route = invalid
+        return false
+    end if
+
+    routeId = m.activeRouteEntry.route.id
+    return routeId <> "splashScreen" and routeId <> "authScreen"
 end function
 
 sub routePendingDeepLink()
