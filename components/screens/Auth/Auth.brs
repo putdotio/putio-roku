@@ -45,7 +45,6 @@ function init()
     m.stageSlide.observeField("state", "onStageSlideState")
 
     m.pollTimer = createObject("roSGNode", "Timer")
-    m.pollTimer.duration = 2
     m.pollTimer.observeField("fire", "onPollTimerFired")
 
     m.stageTimer = createObject("roSGNode", "Timer")
@@ -321,11 +320,19 @@ sub renderStatus()
     if m.phase = "requesting"
         setStatusText("Getting a code", "textMuted", false)
     else if m.phase = "awaiting"
-        setStatusText("Waiting for authentication…", "textMuted", false)
+        renderLinkStatus(false)
     else if m.phase = "expired"
         setStatusText("This code expired.", "text", false)
     else
         setStatusText(m.failureMessage, "text", true)
+    end if
+end sub
+
+sub renderLinkStatus(offline as boolean)
+    if offline
+        setStatusText("No connection. Retrying…", "textMuted", false)
+    else
+        setStatusText("Waiting for authentication…", "textMuted", false)
     end if
 end sub
 
@@ -394,7 +401,11 @@ end sub
 sub onCheckCodeMatchResponse(obj)
     m.checkCodeTask.unobserveField("response")
     m.checkCodeTask = invalid
-    data = parseJSON(obj.getData())
+    body = obj.getData()
+    data = invalid
+    if body <> ""
+        data = parseJSON(body)
+    end if
 
     if data <> invalid and data.oauth_token <> invalid
         m.top.token = data.oauth_token
@@ -403,6 +414,8 @@ sub onCheckCodeMatchResponse(obj)
         setQrUri("")
         renderPhase()
     else if m.top.visible
+        renderLinkStatus(data = invalid or data.error_type = "NETWORK_ERROR")
+        m.pollTimer.duration = 3
         m.pollTimer.control = "start"
     end if
 end sub
