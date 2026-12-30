@@ -34,7 +34,7 @@ it("offers each signed newer build once and reads dev installer outcomes", async
     manifestFailure: ["", "", "signature", "unsigned", "manifest"],
     verifiedMessages: ["update-signing-active.pem c2ln"],
     packageFailure: ["", "failed", "unverified", "unverified"],
-    offer: [true, false, true, false],
+    offer: [true, false, true, false, false, false],
     description: ["2.18.00004  |  2.19.0 available", "2.18.00004"],
     packageUrl: "https://roku.put.io/releases/v2/2.21.0.zip",
     challenge: [{ realm: "rokudev", nonce: "1794847765", qop: "auth" }, null, null],

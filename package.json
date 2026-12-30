@@ -1,6 +1,6 @@
 {
   "name": "@putdotio/roku",
-  "version": "2.28.8",
+  "version": "0.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -10,7 +10,7 @@
     "sideload": "node scripts/roku-task.ts run",
     "smoke": "node scripts/roku-task.ts smoke",
     "verify": "node scripts/roku-task.ts verify",
-    "prepare:release": "node scripts/prepare-release.ts",
+    "prepare:release": "bash scripts/prepare-release.sh",
     "deploy:production": "alchemy deploy --stage production --yes --no-input"
   },
   "devDependencies": {

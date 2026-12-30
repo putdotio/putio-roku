@@ -84,6 +84,26 @@ pnpm artifact
 
 Source conventions and hazards: [AGENTS.md](./AGENTS.md).
 
+## Releases
+
+Wax reads the last immutable GitHub release and plans the next version from
+Conventional Commits on `main`. The checked-in version is a development
+placeholder (`0.0.0`). Local builds skip the startup update prompt and
+keep manual updates in Settings. Run `pnpm prepare:release 2.30.1` to check a versioned ZIP and
+checksum in `dist/release` without changing tracked files. Production CI
+also syncs and validates the licensed fonts before packaging.
+
+The release workflow attests both files and publishes them together.
+After inspection, it signs `version.json` and deploys the same ZIP to
+`/v2.zip` and `/releases/v2/<version>.zip`.
+
+If signing or deployment fails after publication, run **Release** on `main`
+with the exact immutable `release_tag` to redeploy those bytes. The oldest
+supported tag is `v2.28.8`, the last release before Wax. This changes the
+public download for everyone. For an interrupted publication, keep the
+original run and artifacts and follow [Wax recovery](https://github.com/uinaf/.github#recover-a-workflow-release).
+Do not replace a draft or move a tag.
+
 ## Pull Requests
 
 Upload proof screenshots or recordings with `gh pr create --attach ./file.png` or `gh pr comment <n> --attach ./file.mp4`; never commit them.

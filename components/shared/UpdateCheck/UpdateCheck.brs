@@ -106,6 +106,11 @@ function readUpdateManifestFailure(manifest as dynamic, verify as function) as s
 end function
 
 function shouldOfferAppUpdate(latest as dynamic, current as dynamic, dismissed as dynamic) as boolean
+    ' Unversioned local builds can still request an update from Settings.
+    if formatAppVersion(current) = "0.0.0"
+        return false
+    end if
+
     if isNewerAppVersion(latest, current) = false
         return false
     end if
