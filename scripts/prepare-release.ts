@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const version = process.argv[2];
@@ -140,6 +140,7 @@ function stageReleaseFiles(): void {
   if (!existsSync(sourceZip)) {
     throw new Error(`missing release artifact: ${sourceZip}`);
   }
+  execFileSync("bash", ["scripts/verify-release-zip.sh", version, sourceZip], { stdio: "inherit" });
 
   rmSync("dist/public", { recursive: true, force: true });
   rmSync("dist/release", { recursive: true, force: true });
