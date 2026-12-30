@@ -88,7 +88,8 @@ Source conventions and hazards: [AGENTS.md](./AGENTS.md).
 
 Wax reads the last immutable GitHub release and plans the next version from
 Conventional Commits on `main`. The checked-in version is a development
-placeholder. Run `pnpm prepare:release 2.30.1` to check a versioned ZIP and
+placeholder (`0.0.0`). Local builds skip the startup update prompt and
+keep manual updates in Settings. Run `pnpm prepare:release 2.30.1` to check a versioned ZIP and
 checksum in `dist/release` without changing tracked files. Production CI
 also syncs and validates the licensed fonts before packaging.
 

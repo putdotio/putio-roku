@@ -8,6 +8,7 @@ version=${1:?expected release version}
 }
 PUTIO_ROKU_RELEASE_VERSION="$version" pnpm artifact
 zip="putio-roku-v$version.zip"
+rm -rf dist/release
 mkdir -p dist/release
 cp dist/apps/putio-roku-v2.zip "dist/release/$zip"
 bash scripts/verify-release-zip.sh "$version" "dist/release/$zip"
