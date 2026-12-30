@@ -2,7 +2,8 @@
 
 ## Setup
 
-Prerequisites: Node.js from `.node-version`, `pnpm`, and (for live harness tasks) the `putio` CLI on `PATH`.
+Prerequisites: Node.js from `.node-version`, `pnpm`, Bash, OpenSSL, `jq`, `zip`,
+`unzip`, `shasum`, and (for live harness tasks) the `putio` CLI on `PATH`.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -98,9 +99,13 @@ After inspection, it signs `version.json` and deploys the same ZIP to
 `/v2.zip` and `/releases/v2/<version>.zip`.
 
 If signing or deployment fails after publication, run **Release** on `main`
-with the exact immutable `release_tag` to redeploy those bytes. The oldest
-supported tag is `v2.28.8`, the last release before Wax. This changes the
-public download for everyone. For an interrupted publication, keep the
+with the exact immutable `release_tag` to redeploy those bytes. This changes
+the public download for everyone. The oldest
+supported tag is `v2.28.8`, the last release before Wax. The ZIP must contain
+the current active public key in either update key slot. Before rotating,
+ship the next key as the backup in releases you need to recover.
+
+For an interrupted publication, keep the
 original run and artifacts and follow [Wax recovery](https://github.com/uinaf/.github#recover-a-workflow-release).
 Do not replace a draft or move a tag.
 
