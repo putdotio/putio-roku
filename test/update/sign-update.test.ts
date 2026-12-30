@@ -53,6 +53,10 @@ describe("update signing", () => {
     expect(() => signUpdate(zip, "2.28", signer.privateKey)).toThrow("invalid release version");
   });
 
+  it("refuses padded versions the device normalizes before verifying", () => {
+    expect(() => signUpdate(zip, "2.28.07", signer.privateKey)).toThrow("invalid release version");
+  });
+
   it("ships two distinct RSA-3072 public keys in the SPKI PEM form roRSA loads", () => {
     const paths = [activePublicKeyPath, activePublicKeyPath.replace("active", "backup")];
     const pems = paths.map((path) => readFileSync(join(repoRoot, path), "utf8"));

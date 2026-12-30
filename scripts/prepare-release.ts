@@ -43,7 +43,7 @@ function readRequiredField(path: string, text: string, pattern: RegExp): string 
 }
 
 function parseReleaseVersion(value: string): ReleaseVersion {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value);
 
   if (!match) {
     throw new Error(`invalid release version: ${value}`);

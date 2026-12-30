@@ -3,12 +3,12 @@ set -euo pipefail
 
 version=${1:?expected release version}
 zip=${2:?expected sideload ZIP}
-if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   echo "Invalid release version: $version" >&2
   exit 1
 fi
 expected=$(printf 'major_version=%s\nminor_version=%s\nbuild_version=%05d' \
-  "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))")
+  "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}")
 
 unzip -tq "$zip"
 if [[ "$(unzip -Z1 "$zip" | grep -cx manifest)" != 1 ]]; then

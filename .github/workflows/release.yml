@@ -49,7 +49,6 @@ jobs:
       contents: read
     outputs:
       release_ready: ${{ steps.finalized.outputs.ready }}
-      release_tag: ${{ steps.release-target.outputs.tag }}
       release_version: ${{ steps.release-target.outputs.version }}
 
     steps:
@@ -145,7 +144,7 @@ jobs:
             echo "state=absent" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "unsupported release tag: $tag" >&2
             exit 1
           fi

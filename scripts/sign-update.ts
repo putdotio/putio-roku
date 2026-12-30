@@ -15,7 +15,7 @@ export function buildSignedMessage(version: string, sha256: string): string {
 }
 
 export function signUpdate(zip: Buffer, version: string, privateKeyPem: string): UpdateManifest {
-  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
     throw new Error(`invalid release version: ${version}`);
   }
 
