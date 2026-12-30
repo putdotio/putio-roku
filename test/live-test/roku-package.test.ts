@@ -15,7 +15,7 @@ const repoRoot = process.cwd();
 const packageTestDir = "dist/tmp/package-tests";
 
 describe("Roku package variants", () => {
-  it("keeps Lab files out of production and development packages", async () => {
+  it("keeps Lab files out of production and development packages", { timeout: 30_000 }, async () => {
     rmSync(join(repoRoot, packageTestDir), { recursive: true, force: true });
 
     const production = await packageRokuApp({

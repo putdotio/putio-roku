@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const version = process.argv[2];
@@ -43,7 +43,7 @@ function readRequiredField(path: string, text: string, pattern: RegExp): string 
 }
 
 function parseReleaseVersion(value: string): ReleaseVersion {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
+  const match = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(value);
 
   if (!match) {
     throw new Error(`invalid release version: ${value}`);
@@ -140,6 +140,7 @@ function stageReleaseFiles(): void {
   if (!existsSync(sourceZip)) {
     throw new Error(`missing release artifact: ${sourceZip}`);
   }
+  execFileSync("bash", ["scripts/verify-release-zip.sh", version, sourceZip], { stdio: "inherit" });
 
   rmSync("dist/public", { recursive: true, force: true });
   rmSync("dist/release", { recursive: true, force: true });
