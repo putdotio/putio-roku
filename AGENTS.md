@@ -29,5 +29,5 @@ Follow the [checks for this change](./CONTRIBUTING.md#checks).
 
 ## Delivery
 
-- Merging a releasing commit type ([.releaserc.json](./.releaserc.json)) ships to every user through [roku.put.io/v2.zip](https://roku.put.io/v2.zip); pick the type on purpose
+- Merging a releasing commit type ([wax.json](./wax.json)) ships to every user through [roku.put.io/v2.zip](https://roku.put.io/v2.zip); pick the type on purpose
 - The AWS deploy role behind [Release](./.github/workflows/release.yml) must trust GitHub OIDC only for production deploys from `putdotio/putio-roku` on `main`

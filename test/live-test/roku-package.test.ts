@@ -50,6 +50,19 @@ describe("Roku package variants", () => {
     expect(defaultTitleForVariant("lab")).toBe("put.io Lab");
   });
 
+  it("stamps only the production ZIP and preserves the source manifest", async () => {
+    const source = readFileSync(join(repoRoot, "manifest"), "utf8");
+    const result = await renderVariantManifest(repoRoot, "production", "put.io", "3.10.8");
+    expect(result).toMatch(/^major_version=3$/m);
+    expect(result).toMatch(/^minor_version=10$/m);
+    expect(result).toMatch(/^build_version=00008$/m);
+    expect(readFileSync(join(repoRoot, "manifest"), "utf8")).toBe(source);
+    await expect(
+      renderVariantManifest(repoRoot, "production", "put.io", "3.10.08"),
+    ).rejects.toThrow();
+    await expect(renderVariantManifest(repoRoot, "lab", "Lab", "3.10.8")).rejects.toThrow();
+  });
+
   it("renders variant manifest and build config overrides", async () => {
     const manifest = await renderVariantManifest(repoRoot, "lab", "put.io Lab");
     const buildConfig = renderBuildConfig("lab", "9999", true);

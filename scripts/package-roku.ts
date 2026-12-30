@@ -11,6 +11,7 @@ export interface RokuPackageOptions {
   readonly harnessToken?: string;
   readonly outFile: string;
   readonly putioAppId?: string;
+  readonly releaseVersion?: string;
   readonly repoRoot: string;
   // Public Sentry DSN compiled into the package. Empty disables reporting at runtime.
   readonly sentryDsn?: string;
@@ -47,7 +48,12 @@ export async function packageRokuApp(options: RokuPackageOptions): Promise<RokuP
     outFile,
     overrides: [
       {
-        contents: await renderVariantManifest(repoRoot, options.variant, title),
+        contents: await renderVariantManifest(
+          repoRoot,
+          options.variant,
+          title,
+          options.releaseVersion,
+        ),
         path: "manifest",
       },
       {
@@ -109,9 +115,19 @@ export async function renderVariantManifest(
   repoRoot: string,
   variant: RokuVariant,
   title: string,
+  releaseVersion?: string,
 ): Promise<string> {
   let manifest = await readFile(join(repoRoot, "manifest"), "utf8");
   manifest = replaceManifestValue(manifest, "title", title);
+  if (releaseVersion !== undefined) {
+    const parts = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(releaseVersion);
+    if (variant !== "production" || !parts) {
+      throw new Error(`Invalid release version for ${variant}: ${releaseVersion}`);
+    }
+    manifest = replaceManifestValue(manifest, "major_version", parts[1]);
+    manifest = replaceManifestValue(manifest, "minor_version", parts[2]);
+    manifest = replaceManifestValue(manifest, "build_version", parts[3].padStart(5, "0"));
+  }
 
   const assetRoot = `images/generated/${variant}`;
   if (await fileExists(join(repoRoot, assetRoot, "channel-poster_fhd.png"))) {

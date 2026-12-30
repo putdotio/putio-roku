@@ -2,24 +2,21 @@ name: Release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing stable tag to resume or redeploy, for example v2.14.1
+        description: Published immutable stable tag to redeploy, for example v2.28.8
         required: true
         type: string
 
-# Releases and deploys run one at a time. `queue: max` keeps every pending push
-# instead of replacing it, so each pushed range reaches CI's scan.
+# Keep every pushed range for CI and serialize publication through deployment.
 concurrency:
   group: roku-release-${{ github.ref }}
   cancel-in-progress: false
   queue: max
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   verify:
@@ -28,265 +25,166 @@ jobs:
       contents: read
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
 
-  release:
-    if: >-
-      ${{
-        github.ref == 'refs/heads/main' &&
-        (
-          github.event_name == 'workflow_dispatch' ||
-          (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip ci]'))
-        )
-      }}
-    name: Publish GitHub release
+  plan:
+    needs: verify
+    if: github.repository == 'putdotio/putio-roku' && github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.version != ''
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
-    needs:
-      - verify
-    environment:
-      name: release
-      deployment: false
     permissions:
       contents: read
     outputs:
-      release_ready: ${{ steps.finalized.outputs.ready }}
-      release_version: ${{ steps.release-target.outputs.version }}
-
+      id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Check out repository
+      - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-
-      - name: Set up Node.js
+      - &node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-
-      - name: Set up pnpm
+          package-manager-cache: false
+      - &pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: false
-
-      - name: Install dependencies
-        if: github.event_name != 'workflow_dispatch'
-        run: pnpm install --frozen-lockfile
-
-      # The licensed GT America faces are gitignored, so the checkout has none of them and the
-      # packaged app would silently fall back to the Roku system font. Fetch them from put.io's
-      # own CDN before semantic-release builds the artifact. No credential is involved: the
-      # faces are served over plain HTTPS from static.put.io. fonts-setup is the gate -- it
-      # fails on any download or validation problem, so reaching the build means every listed
-      # face is on disk and is a real GT America face. fonts-check then re-checks those bytes,
-      # but note it treats absence as a legitimate optional state, so it would not by itself
-      # catch a step that silently synced nothing.
+      - run: pnpm install --frozen-lockfile
+      # Local builds allow absent fonts. Production needs the licensed faces from the CDN.
       - name: Sync licensed brand fonts
-        if: github.event_name != 'workflow_dispatch'
         run: |
           pnpm roku fonts-setup
           pnpm roku fonts-check
-
-      - name: Create release bot token
-        id: release-bot
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.PUTIO_CI_APP_CLIENT_ID }}
-          private-key: ${{ secrets.PUTIO_CI_APP_PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Resolve release bot identity
-        id: release-bot-identity
-        shell: bash
+      - name: Package and verify the sideload ZIP
         env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          APP_SLUG: ${{ steps.release-bot.outputs.app-slug }}
-        run: |
-          set -euo pipefail
-          user_id="$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)"
-          if [[ ! "$user_id" =~ ^[0-9]+$ ]]; then
-            echo "failed to resolve numeric bot user id for ${APP_SLUG}[bot]" >&2
-            exit 1
-          fi
-          echo "user_id=${user_id}" >> "$GITHUB_OUTPUT"
-
-      - name: Release Roku package
-        if: github.event_name != 'workflow_dispatch'
-        id: semantic
-        uses: cycjimmy/semantic-release-action@ad51787758d9654d5a75150a89a6fa9b3ccef95e # v8.1.4
-        with:
-          extra_plugins: |
-            @semantic-release/commit-analyzer@13.0.1
-            @semantic-release/release-notes-generator@14.1.1
-            @semantic-release/exec@7.1.0
-            @semantic-release/git@10.0.1
-            @semantic-release/github@12.0.8
-            conventional-changelog-conventionalcommits@9.1.0
-        env:
-          GITHUB_TOKEN: ${{ steps.release-bot.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
           PUTIO_ROKU_SENTRY_DSN: ${{ vars.PUTIO_ROKU_SENTRY_DSN }}
-          GIT_AUTHOR_NAME: ${{ steps.release-bot.outputs.app-slug }}[bot]
-          GIT_AUTHOR_EMAIL: ${{ steps.release-bot-identity.outputs.user_id }}+${{ steps.release-bot.outputs.app-slug }}[bot]@users.noreply.github.com
-          GIT_COMMITTER_NAME: ${{ steps.release-bot.outputs.app-slug }}[bot]
-          GIT_COMMITTER_EMAIL: ${{ steps.release-bot-identity.outputs.user_id }}+${{ steps.release-bot.outputs.app-slug }}[bot]@users.noreply.github.com
-
-      - name: Resolve exact release target
-        id: release-target
-        env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          NEW_RELEASE_TAG: ${{ steps.semantic.outputs.new_release_git_tag }}
-          REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          git fetch origin main --tags --force
-
-          tag="${REQUESTED_RELEASE_TAG:-$NEW_RELEASE_TAG}"
-          if [[ -z "$tag" ]]; then
-            echo "state=absent" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "unsupported release tag: $tag" >&2
-            exit 1
-          fi
-          if ! git merge-base --is-ancestor "$tag" origin/main; then
-            echo "release tag is not on origin/main: $tag" >&2
-            exit 1
-          fi
-
-          release="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease,tagName)"
-
-          if [[ "$(jq -r .tagName <<<"$release")" != "$tag" ]]; then
-            echo "release lookup returned the wrong tag" >&2
-            exit 1
-          fi
-          if [[ "$(jq -r .isPrerelease <<<"$release")" != "false" ]]; then
-            echo "stable release tag resolved to a prerelease: $tag" >&2
-            exit 1
-          fi
-
-          is_draft="$(jq -r .isDraft <<<"$release")"
-          if [[ "$is_draft" == "false" ]]; then
-            expected="putio-roku-${tag}.zip"
-            [[ "$(jq -r --arg expected "$expected" '[.assets[].name] == [$expected]' <<<"$release")" == "true" ]]
-          fi
-          {
-            echo "tag=$tag"
-            echo "version=${tag#v}"
-            echo "state=$([[ "$is_draft" == "true" ]] && echo draft || echo published)"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Check out recovery tag
-        if: github.event_name == 'workflow_dispatch' && steps.release-target.outputs.state == 'draft'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        run: pnpm prepare:release "$VERSION"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          fetch-depth: 0
-          ref: refs/tags/${{ steps.release-target.outputs.tag }}
-          persist-credentials: false
+          name: roku-${{ github.run_attempt }}
+          path: dist/release/*
+          if-no-files-found: error
 
-      - name: Install recovery dependencies
-        if: github.event_name == 'workflow_dispatch' && steps.release-target.outputs.state == 'draft'
-        run: pnpm install --frozen-lockfile
-
-      - name: Sync licensed brand fonts for recovery
-        if: github.event_name == 'workflow_dispatch' && steps.release-target.outputs.state == 'draft'
-        run: |
-          if [[ -f config/brand-fonts.json ]]; then
-            pnpm roku fonts-setup
-            pnpm roku fonts-check
-          fi
-
-      # The GitHub CLI uploader avoids the undici content-length failures seen in
-      # @semantic-release/github. Assets stay on the mutable draft until verified.
-      - name: Attach sideload ZIP to the release
-        if: steps.release-target.outputs.state == 'draft'
+  attest:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
         env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          PUTIO_ROKU_SENTRY_DSN: ${{ vars.PUTIO_ROKU_SENTRY_DSN }}
-          RELEASE_TAG: ${{ steps.release-target.outputs.tag }}
-          RELEASE_VERSION: ${{ steps.release-target.outputs.version }}
-        run: |
-          set -euo pipefail
-          zip="dist/release/putio-roku-v${RELEASE_VERSION}.zip"
-          if [[ ! -f "$zip" ]]; then
-            node scripts/prepare-release.ts "$RELEASE_VERSION"
-          fi
-          test -f "$zip"
-          gh release upload "$RELEASE_TAG" "$zip" --repo "$GITHUB_REPOSITORY" --clobber
+          ID: ${{ needs.package.outputs.id }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.id }}
+          merge-multiple: true
+          path: release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*
+          create-storage-record: false
 
-      - name: Verify and publish draft release
-        if: steps.release-target.outputs.state == 'draft'
-        env:
-          GH_TOKEN: ${{ steps.release-bot.outputs.token }}
-          RELEASE_TAG: ${{ steps.release-target.outputs.tag }}
-          RELEASE_VERSION: ${{ steps.release-target.outputs.version }}
-        run: |
-          set -euo pipefail
-          expected="putio-roku-v${RELEASE_VERSION}.zip"
-          release="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft,isPrerelease)"
-          [[ "$(jq -r .isDraft <<<"$release")" == "true" ]]
-          [[ "$(jq -r .isPrerelease <<<"$release")" == "false" ]]
-          [[ "$(jq -r --arg expected "$expected" '[.assets[].name] == [$expected]' <<<"$release")" == "true" ]]
-          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+  publish:
+    needs: [plan, package, attest]
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    uses: uinaf/.github/.github/workflows/publish-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+    with:
+      policy: ${{ needs.plan.outputs.policy }}
+      notes-id: ${{ needs.plan.outputs.notes-id }}
+      binding: ${{ needs.plan.outputs.binding }}
+      artifact-id: ${{ needs.package.outputs.id }}
 
-      - name: Mark release ready
-        if: steps.release-target.outputs.state != 'absent'
-        id: finalized
-        run: echo "ready=true" >> "$GITHUB_OUTPUT"
-
-  sign:
-    if: ${{ needs.release.outputs.release_ready == 'true' }}
-    name: Sign released ZIP
+  release:
+    name: Verify published ZIP
+    needs: [verify, plan, publish]
+    if: >-
+      !cancelled() && github.repository == 'putdotio/putio-roku' &&
+      github.ref == 'refs/heads/main' && needs.verify.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.publish.result == 'success' && needs.publish.outputs.state == 'complete' &&
+        needs.publish.outputs.inspected-binding == needs.plan.outputs.binding && needs.plan.outputs.binding != ''))
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
-    needs:
-      - release
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      digest: ${{ steps.check.outputs.digest }}
+    steps:
+      - *checkout
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: bash scripts/check-published-zip.sh
+
+  sign:
+    name: Sign released ZIP
+    needs: release
+    if: "!cancelled() && needs.release.result == 'success'"
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
     environment:
       name: update-signing
       deployment: false
     permissions:
       contents: read
-
+    outputs:
+      id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-
-      - name: Sign release ZIP
+      - name: Fetch the public key from the trusted workflow revision
         env:
           GH_TOKEN: ${{ github.token }}
-          PUTIO_ROKU_UPDATE_SIGNING_KEY: ${{ secrets.PUTIO_ROKU_UPDATE_SIGNING_KEY }}
-          RELEASE_VERSION: ${{ needs.release.outputs.release_version }}
+        run: |
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/components/shared/UpdateCheck/update-signing-active.pem?ref=$GITHUB_SHA" > active.pem
+      - name: Sign the version and verified ZIP digest
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          DIGEST: ${{ needs.release.outputs.digest }}
+          SIGNING_KEY: ${{ secrets.PUTIO_ROKU_UPDATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          mkdir -p dist/signed
-          gh release download "v${RELEASE_VERSION}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --pattern "putio-roku-v${RELEASE_VERSION}.zip" \
-            --dir dist/signed
-          node scripts/sign-update.ts "dist/signed/putio-roku-v${RELEASE_VERSION}.zip" "${RELEASE_VERSION}" dist/signed/version.json
-
-      - name: Upload signed manifest
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          printf 'putio-roku-update-v1\n%s\n%s\n' "$VERSION" "$DIGEST" > message
+          openssl dgst -sha256 -sign <(printf '%s' "$SIGNING_KEY") -out signature message
+          unset SIGNING_KEY
+          openssl dgst -sha256 -verify active.pem -signature signature message
+          jq -cn --arg version "$VERSION" --arg sha256 "$DIGEST" \
+            --arg signature "$(openssl base64 -A -in signature)" \
+            '{version:$version,sha256:$sha256,signature:$signature}' > version.json
+      - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: signed-manifest
-          path: dist/signed/version.json
+          name: signed-manifest-${{ github.run_attempt }}
+          path: version.json
           if-no-files-found: error
           retention-days: 7
 
   deploy:
-    if: ${{ needs.release.outputs.release_ready == 'true' }}
+    if: "!cancelled() && needs.release.result == 'success' && needs.sign.result == 'success'"
     name: Deploy released ZIP
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 20
-    needs:
-      - release
-      - sign
+    needs: [release, sign]
     environment:
       name: production
       url: https://${{ vars.ROKU_DOMAIN }}/v2.zip
@@ -298,68 +196,41 @@ jobs:
       AWS_ROUTE53_ZONE_ID: ${{ vars.AWS_ROUTE53_ZONE_ID }}
       AWS_SITE_BUCKET_NAME: ${{ vars.AWS_SITE_BUCKET_NAME }}
       AWS_WILDCARD_CERT_ARN: ${{ vars.AWS_WILDCARD_CERT_ARN }}
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          cache: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
+      - *checkout
+      - *node
+      - *pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
+        env:
+          ID: ${{ needs.sign.outputs.id }}
       - name: Download signed manifest
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: signed-manifest
+          artifact-ids: ${{ needs.sign.outputs.id }}
+          merge-multiple: true
           path: dist/signed
-
       - name: Prepare hosted release payload
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.release.outputs.release_version }}
+          VERSION: ${{ needs.release.outputs.version }}
+          DIGEST: ${{ needs.release.outputs.digest }}
         run: |
           set -euo pipefail
-
-          release_asset="putio-roku-v${RELEASE_VERSION}.zip"
-          release_tag="v${RELEASE_VERSION}"
-
-          rm -rf dist/public dist/release
-          mkdir -p dist/public/releases/v2 dist/release
-
-          gh release download "${release_tag}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --pattern "${release_asset}" \
-            --dir dist/release
-
-          release_zip="dist/release/${release_asset}"
-          test -f "${release_zip}"
-          unzip -t "${release_zip}" > /dev/null
-
-          cp "${release_zip}" dist/public/v2.zip
-          cp "${release_zip}" "dist/public/releases/v2/${RELEASE_VERSION}.zip"
-          jq -e --arg version "${RELEASE_VERSION}" --arg sha256 "$(sha256sum "${release_zip}" | cut -d' ' -f1)" \
+          rm -rf dist/public
+          mkdir -p dist/public/releases/v2
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern "putio-roku-v$VERSION.zip" --output dist/public/v2.zip
+          echo "$DIGEST  dist/public/v2.zip" | sha256sum --check
+          jq -e --arg version "$VERSION" --arg sha256 "$DIGEST" \
             '.version == $version and .sha256 == $sha256' dist/signed/version.json > /dev/null
+          cp dist/public/v2.zip "dist/public/releases/v2/$VERSION.zip"
           cp dist/signed/version.json dist/public/version.json
-
-          # Root landing: redirect bare domain + unknown paths to the help article
           cp infra/site-root/index.html dist/public/index.html
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-
       - name: Deploy Roku site
         run: pnpm deploy:production

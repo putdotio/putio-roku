@@ -41,6 +41,7 @@ export async function packageRoku(config: VariantConfig): Promise<void> {
     harnessToken: readHarnessToken(),
     outFile,
     putioAppId: process.env.PUTIO_ROKU_APP_ID,
+    releaseVersion: process.env.PUTIO_ROKU_RELEASE_VERSION,
     repoRoot,
     sentryDsn: process.env.PUTIO_ROKU_SENTRY_DSN,
     variant: config.variant,
