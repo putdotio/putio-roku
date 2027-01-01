@@ -10,7 +10,7 @@ on:
         required: true
         type: string
 
-# Keep every pushed range for CI and serialize publication through deployment.
+# Verify every push and serialize publication through deployment.
 concurrency:
   group: roku-release-${{ github.ref }}
   cancel-in-progress: false
