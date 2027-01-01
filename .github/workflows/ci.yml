@@ -17,7 +17,6 @@ permissions:
 
 jobs:
   verify:
-    name: Verify Roku app
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
     permissions:
@@ -46,5 +45,5 @@ jobs:
 
       - uses: putdotio/.github/.github/actions/links@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
 
-      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      - if: ${{ !cancelled() }}
         uses: putdotio/.github/.github/actions/scan@b592905d4dffd1104c883eff0703fc3034b73e18 # v6.1.0
