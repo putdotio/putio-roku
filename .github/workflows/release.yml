@@ -30,7 +30,7 @@ jobs:
     if: github.repository == 'putdotio/putio-roku' && github.event_name == 'push'
     permissions:
       contents: read
-    uses: uinaf/.github/.github/workflows/plan-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+    uses: uinaf/.github/.github/workflows/plan-track.yml@a1933ca6522773e0e8c030c00a10f2324b91e792 # v7.1.0
 
   package:
     needs: plan
@@ -102,7 +102,7 @@ jobs:
       actions: read
       attestations: read
       contents: write
-    uses: uinaf/.github/.github/workflows/publish-track.yml@dbfa30ef2008cfd7a2673e706d409c55463f8b33 # v6.6.0
+    uses: uinaf/.github/.github/workflows/publish-track.yml@a1933ca6522773e0e8c030c00a10f2324b91e792 # v7.1.0
     with:
       policy: ${{ needs.plan.outputs.policy }}
       notes-id: ${{ needs.plan.outputs.notes-id }}
