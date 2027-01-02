@@ -21,7 +21,7 @@ Sideload the [published Roku ZIP](https://roku.put.io/v2.zip): [enable Developer
 
 ## Use
 
-Sign in with your put.io account to browse and search your files, review playback history, change settings, and stream supported media.
+Sign in with your put.io account to browse and search your files, change settings, and stream supported media. History shows completed transfers and shared files.
 
 ## Security
 
